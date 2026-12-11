@@ -4,7 +4,15 @@ Offline-ottelukirjuri Kiekko-Espoon väreissä. Julkaistu GitHub Pagesiin:
 
 **https://henkkaha.github.io/kiekkokirjuri/**
 
-Versio **0.8.3**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+Versio **0.8.4**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+
+### Päivitys 0.8.4: EVU Hopeakiekon kokoonpanot 12.12.2026
+
+Uuden ottelun esivalinnat on päivitetty käyttäjän 11.12. toimittamaan turnauslistaan: Blue 8, Black 8, White 9 ja Yellow 8 pelaajaa. Julkinen tiedosto ja sovellukseen sisältyvä offline-kopio sisältävät vain sukunimet, pelinumerot ja annetut maalivahtimerkinnät. Valmentajia, huoltajia tai aikatauluja ei lisätty.
+
+Bluen maalivahti on #29 Mikkola. Blackin #16 Kouhia ja #61 Koponen näkyvät molemmat maalivahteina; aloitusmaalivahtia ei valita automaattisesti. Whiten ja Yellow’n listoissa ei ollut MV-merkintöjä, joten niille ei oleteta maalivahtia. Blackin valinta asettaa paitaväriksi mustan. Koti/vieras-puolen, vastustajan ja peliajan voi valita joka ottelulle erikseen. Aiemmat ottelut ja niiden kokoonpanot säilyvät.
+
+Varmennus: **95/95 automaattista testiä** läpäistiin. Selaimessa tarkistettiin kaikkien neljän esivalinnan pelaajat, määrät, värit ja maalivahtikentät sekä 320 ja 440 pikselin näkymät. Blackin koti/vieras-vaihto säilytti valitun maalivahdin, ja torjunnat #16 Kouhialle ja vaihdon jälkeen #61 Koposelle kirjautuivat oikein. Testipalvelin pysäytettiin: sovellus latautui uudelleen ja uusi White-ottelu syntyi kaikilla yhdeksällä pelaajalla ilman oletettua maalivahtia.
 
 ### Päivitys 0.8.3: yksi kuva ja monikielinen ottelulinkki
 
@@ -218,7 +226,7 @@ Kiekko-Espoon virallinen tunnus ja väripaletti ovat seuran omalta sivustolta. S
 
 ### EKS-kokoonpanot
 
-`rosters.json` sisältää vain sukunimet, annetut pelinumerot ja maalivahdin roolin sekä ottelun ja ryhmän tiedot. Se on julkinen. Ryhmän valinnainen `goalkeeper`-kenttä sisältää `name`-sukunimen ja `number`-numeron; puuttuva numero on `null`. Kenttäpelaajat säilyvät `players`-listassa. Päivitä tiedosto ja sen `updated`-päivämäärä seuraavan ottelutapahtuman yhteydessä. Sovellusjulkaisussa päivitä myös `app.js`:n sisäinen kokoonpano, jotta uusi asennus sisältää saman offline-kopion. Sovellus hakee uudemman tiedoston taustalla verkkoyhteyden aikana ja käyttää offline-tilassa viimeisintä onnistuneesti ladattua kopiota päivämäärineen tai sovellukseen sisältyvää kokoonpanoa. Uuden ottelun lomake ei odota verkkohakua. Valittu kokoonpano kopioidaan otteluun; vanhoja otteluita ei muuteta. Sama numero eri ryhmissä on sallittu, ryhmän sisällä ei. Älä lisää etunimiä tai muita henkilötietoja.
+`rosters.json` sisältää vain sukunimet, annetut pelinumerot ja maalivahdin roolin sekä ottelun ja ryhmän tiedot. Se on julkinen. Ryhmän valinnainen `goalkeeper`-kenttä sisältää `name`-sukunimen ja `number`-numeron; puuttuva numero on `null`. Usean maalivahdin roolit merkitään vaihtoehtoisella `goalkeepers`-listalla. Tällaisen ryhmän numeroidut maalivahdit pidetään myös `players`-listassa, jotta aiemmat sovellusversiot tuovat kaikki pelaajat. Uusi sovellus yhdistää pelaajat numeron perusteella ilman kaksoiskappaleita. Yhden maalivahdin vanha muoto säilyy tuettuna. Päivitä tiedosto ja sen `updated`-päivämäärä seuraavan ottelutapahtuman yhteydessä. Sovellusjulkaisussa päivitä myös `app.js`:n sisäinen kokoonpano, jotta uusi asennus sisältää saman offline-kopion. Sovellus hakee uudemman tiedoston taustalla verkkoyhteyden aikana ja käyttää offline-tilassa viimeisintä onnistuneesti ladattua kopiota päivämäärineen tai sovellukseen sisältyvää kokoonpanoa. Uuden ottelun lomake ei odota verkkohakua. Valittu kokoonpano kopioidaan otteluun; vanhoja otteluita ei muuteta. Sama numero eri ryhmissä on sallittu, ryhmän sisällä ei. Älä lisää etunimiä tai muita henkilötietoja.
 
 ### Offline ensin (0.6.2)
 Sovelluksen avaus käyttää asennettua versiota heti. Kokoonpano on mukana myös sovelluksen asennetussa varakopiossa; uudempi onnistuneesti haettu JSON säilytetään paikallisesti. Uuden ottelun lomake ei odota verkkoa eikä muuta valintaa taustapäivityksen aikana. Päivitykset vaativat verkon, ottelun kirjaaminen ei. Käyttäjä hyväksyy sovelluspäivityksen erikseen.

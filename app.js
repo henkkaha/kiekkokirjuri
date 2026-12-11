@@ -1,16 +1,16 @@
 import { VERSION, createGame, normalizeState, elapsed, elapsedPrecise, formatTime, score, teamStats,
   playerStats, periodStats, archiveAndNew, openArchive, validateEvent,
-  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.3';
-import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.3';
-import { textReport, createPoster } from './reports.js?v=0.8.3';
-import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.3';
-import { renderHelp } from './help.js?v=0.8.3';
+  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.4';
+import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.4';
+import { textReport, createPoster } from './reports.js?v=0.8.4';
+import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.4';
+import { renderHelp } from './help.js?v=0.8.4';
 import { FEEDBACK_STORAGE_KEY, FEEDBACK_KINDS, getFeedbackKinds, FEEDBACK_LIMITS, createFeedbackDraft,
-  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.3';
+  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.4';
 
-import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.3';
-import { uiText as tr } from './ui-messages.js?v=0.8.3';
-import { domainText } from './domain-messages.js?v=0.8.3';
+import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.4';
+import { uiText as tr } from './ui-messages.js?v=0.8.4';
+import { domainText } from './domain-messages.js?v=0.8.4';
 
 let savedLanguage = null;
 try { savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* Language remains usable in memory. */ }
@@ -349,14 +349,28 @@ function eventRow(event, game=state, editable=true) {
 function teamTabs(selected, action) {
   return `<div class="tabs" role="group" aria-label="${tr("Joukkue")}">${['home','away'].map(t=>`<button class="tab-button ${selected===t?'active':''}" data-action="${action}" data-team="${t}" aria-pressed="${selected===t}">${colorDot(t)}${escapeHTML(displayTeam(state,t))}</button>`).join('')}</div>`;
 }
+function rosterGoalkeepers(preset) {
+  const keepers=Array.isArray(preset?.goalkeepers)?preset.goalkeepers:preset?.goalkeeper?[preset.goalkeeper]:[];
+  return keepers.filter(keeper=>keeper && typeof keeper.name==='string' && keeper.name.trim()
+    && (keeper.number===null || (Number.isInteger(keeper.number) && keeper.number>=0 && keeper.number<=99)));
+}
+function presetPlayers(preset) {
+  const players=preset.players.map(([number,name])=>[number,name]);
+  for(const keeper of rosterGoalkeepers(preset)) {
+    if(keeper.number!==null && !players.some(([number])=>number===keeper.number)) players.push([keeper.number,keeper.name]);
+  }
+  return players;
+}
+function presetGoalkeepers(team, game=state) {
+  return ['home','away'].includes(team) && game.rosterPreset?.side===team?rosterGoalkeepers(game.rosterPreset):[];
+}
 function presetGoalkeeper(team, game=state) {
-  const keeper=game.rosterPreset?.goalkeeper;
-  return game.rosterPreset?.side===team && keeper && typeof keeper.name==='string' && keeper.name.trim()?keeper:null;
+  const keepers=presetGoalkeepers(team,game);
+  if(keepers.length===1 && keepers[0].number===null) return keepers[0];
+  return keepers.find(keeper=>keeper.number!==null && String(keeper.number)===getActiveGoalie(game,team))||null;
 }
 function presetGoalkeeperNote(team) {
-  const keeper=presetGoalkeeper(team);
-  if(!keeper) return '';
-  return `<div class="preset-goalie-note"><span class="roster-number">${tr("MV")}</span><div><strong>${escapeHTML(keeper.name)}</strong><p>${tr("Kokoonpanon maalivahti")}${keeper.number===null?' · '+tr("Numeroa ei ole ilmoitettu."):' · #'+escapeHTML(keeper.number)}</p></div></div>`;
+  return presetGoalkeepers(team).map(keeper=>`<div class="preset-goalie-note"><span class="roster-number">${tr("MV")}</span><div><strong>${escapeHTML(keeper.name)}</strong><p>${tr("Kokoonpanon maalivahti")}${keeper.number===null?' · '+tr("Numeroa ei ole ilmoitettu."):' · #'+escapeHTML(keeper.number)}</p></div></div>`).join('');
 }
 function renderRoster() {
   const roster = state.roster.filter(p=>p.team===rosterTeam).sort((a,b)=>Number(a.n)-Number(b.n));
@@ -619,10 +633,22 @@ function validateRoster(raw) {
       const keeper=team.goalkeeper;
       if(!keeper || typeof keeper.name!=="string" || !keeper.name.trim() || keeper.name.length>60 || (keeper.number!==null && (!Number.isInteger(keeper.number) || keeper.number<0 || keeper.number>99 || numbers.has(keeper.number)))) throw Error(tr("Virheellinen maalivahtitieto"));
     }
+    if(team.goalkeepers!==undefined) {
+      if(team.goalkeeper!==undefined || !Array.isArray(team.goalkeepers)) throw Error(tr("Virheellinen maalivahtitieto"));
+      const keeperNumbers=new Set();
+      for(const keeper of team.goalkeepers) {
+        if(!keeper || typeof keeper.name!=="string" || !keeper.name.trim() || keeper.name.length>60 || (keeper.number!==null && (!Number.isInteger(keeper.number) || keeper.number<0 || keeper.number>99 || keeperNumbers.has(keeper.number)))) throw Error(tr("Virheellinen maalivahtitieto"));
+        if(keeper.number!==null) {
+          keeperNumbers.add(keeper.number);
+          const player=team.players.find(([number])=>number===keeper.number);
+          if(player && player[1]!==keeper.name) throw Error(tr("Virheellinen maalivahtitieto"));
+        }
+      }
+    }
   }
   return raw;
 }
-let rosterPresets=validateRoster({"schema":1,"event":"GrIFK – EKS","updated":"2026-11-28","opponent":"GrIFK","side":"away","teams":[{"id":"blue","name":"Blue","goalkeeper":{"name":"Kopiloff","number":null},"players":[[58,"Honkimaa"],[15,"Haho"],[26,"Jantunen"],[77,"Koskela"],[19,"Pekkarinen"],[64,"Laurila"]]},{"id":"white","name":"White","goalkeeper":{"name":"Koponen","number":null},"players":[[11,"Schlosser"],[14,"Niemelä"],[24,"Kniazev"],[18,"Suokko"],[98,"Alho"],[88,"Pyykkö"]]},{"id":"yellow","name":"Yellow","goalkeeper":{"name":"Hannonen","number":null},"players":[[28,"Lehto"],[12,"Nylund"],[36,"Rämä"],[18,"Tapioharju"],[91,"Luukkanen"],[66,"Heikel"]]}]});
+let rosterPresets=validateRoster({"schema":1,"event":"EVU Hopeakiekko 12.12.2026","updated":"2026-12-11","opponent":"Vastustaja","side":"home","teams":[{"id":"blue","name":"Blue","goalkeeper":{"name":"Mikkola","number":29},"players":[[8,"Kunttu"],[64,"Kämäräinen"],[66,"Heikel"],[77,"Lehtinen"],[82,"Taanonen"],[88,"Pyykkö"],[98,"Alho"]]},{"id":"black","name":"Black","goalkeepers":[{"name":"Kouhia","number":16},{"name":"Koponen","number":61}],"players":[[8,"Seppä"],[16,"Kouhia"],[19,"Pekkarinen"],[21,"Kytölä"],[29,"Hagelberg"],[61,"Koponen"],[64,"Laurila"],[92,"Ahteela"]]},{"id":"white","name":"White","players":[[9,"Moll"],[10,"Pilv"],[14,"Niemelä"],[15,"Haho"],[20,"Halme"],[26,"Jantunen"],[51,"Kulmala"],[58,"Honkimaa"],[61,"Koponen"]]},{"id":"yellow","name":"Yellow","players":[[11,"Schlosser"],[12,"Nylund"],[17,"Hannonen"],[24,"Kniazev"],[28,"Lehto"],[89,"Koski"],[91,"Luukkanen"],[99,"Myllysilta"]]}]});
 let rosterSource='Asennettu offline-kokoonpano';
 try {const raw=localStorage.getItem(ROSTER_CACHE);if(raw){const saved=validateRoster(JSON.parse(raw));if(saved.updated>=rosterPresets.updated){rosterPresets=saved;rosterSource='Tallennettu kopio';}}}catch{}
 let rosterRefresh=null;
@@ -633,7 +659,7 @@ async function refreshRosterPresets(){if(!navigator.onLine)return;if(rosterRefre
   finally{clearTimeout(timer);}
 })();try{await rosterRefresh}finally{rosterRefresh=null;}
 }
-function rosterOptions(data){return `<option value="">${tr('Tyhjä kokoonpano / käsin')}</option>`+(data?.teams||[]).map(team=>`<option value="${escapeHTML(team.id)}">EKS ${escapeHTML(team.name)} · ${tr('{count} pelaajaa',{count:team.players.length+(team.goalkeeper?1:0)})}</option>`).join('')}
+function rosterOptions(data){return `<option value="">${tr('Tyhjä kokoonpano / käsin')}</option>`+(data?.teams||[]).map(team=>`<option value="${escapeHTML(team.id)}">EKS ${escapeHTML(team.name)} · ${tr('{count} pelaajaa',{count:presetPlayers(team).length+rosterGoalkeepers(team).filter(keeper=>keeper.number===null).length})}</option>`).join('')}
 function wireRosterForm(){
   const form=$('new-game-form');if(!form)return;
   let data=rosterPresets;const select=$('roster-preset'),side=$('roster-side'),preview=$('roster-preview'),status=$('roster-status');
@@ -643,7 +669,10 @@ function wireRosterForm(){
   function updatePreview(fillNames){
     const t=data?.teams.find(t=>t.id===select.value);preview.textContent='';
     side.disabled=!t;
-    for(const team of ['home','away']) $('new-'+team+'-goalie-note').textContent='';
+    for(const team of ['home','away']) {
+      $('new-'+team+'-goalie-note').textContent='';
+      $('new-'+team+'-numbers').textContent='';
+    }
     if(!t) {
       if(previousPreset) $('new-'+previousSide+'-goalie').value='';
       previousPreset=null;
@@ -660,21 +689,27 @@ function wireRosterForm(){
         }
       }
       const changedGroup=previousPreset?.id!==t.id;
+      const keepers=rosterGoalkeepers(t);
       $('new-'+own).value='EKS '+t.name;$('new-'+other).value=data.opponent;
       if(changedGroup) {
-        $('new-'+own+'-goalie').value=t.goalkeeper?.number??'';
-        if(['blue','white','yellow'].includes(t.id)) {
+        $('new-'+own+'-goalie').value=keepers.length===1?keepers[0].number??'':'';
+        if(TEAM_COLORS.some(color=>color.id===t.id)) {
           const ownColor=$('new-'+own+'-color'),otherColor=$('new-'+other+'-color');
           ownColor.value=t.id;ownColor.dataset.userChosen='';
           if(otherColor.value===t.id && otherColor.dataset.userChosen!=='true') otherColor.value=t.id==='white'?'blue':'white';
         }
       }
-      if(t.goalkeeper) $('new-'+own+'-goalie-note').textContent=tr('Kokoonpanon maalivahti')+': '+t.goalkeeper.name;
+      if(keepers.length) $('new-'+own+'-goalie-note').textContent=tr(keepers.length===1?'Kokoonpanon maalivahti':'Maalivahdit')+': '+keepers.map(keeper=>(keeper.number===null?'':'#'+keeper.number+' ')+keeper.name).join(' · ');
+      for(const team of ['home','away']) {
+        const list=$('new-'+team+'-numbers');list.textContent='';
+        if(team===own) for(const [number,name] of presetPlayers(t)){const option=document.createElement('option');option.value=String(number);option.textContent=name;list.appendChild(option)}
+      }
       previousPreset=t;previousSide=own;
       refreshTeamSetup(form);
     }
-    if(t.goalkeeper){const span=document.createElement('span');span.className='roster-preview-chip roster-preview-goalie';span.textContent=tr('MV')+' '+t.goalkeeper.name+(t.goalkeeper.number===null?'':' · #'+t.goalkeeper.number);preview.appendChild(span)}
-    for(const [n,name] of t.players){const span=document.createElement('span');span.className='roster-preview-chip';span.textContent='#'+n+' '+name;preview.appendChild(span)}
+    const keepers=rosterGoalkeepers(t);
+    for(const keeper of keepers){const span=document.createElement('span');span.className='roster-preview-chip roster-preview-goalie';span.textContent=tr('MV')+' '+keeper.name+(keeper.number===null?'':' · #'+keeper.number);preview.appendChild(span)}
+    for(const [n,name] of t.players.filter(([number])=>!keepers.some(keeper=>keeper.number===number))){const span=document.createElement('span');span.className='roster-preview-chip';span.textContent='#'+n+' '+name;preview.appendChild(span)}
   }
   select.innerHTML=rosterOptions(data);if(data)side.value=data.side;statusText();updatePreview(false);
   select.addEventListener('change',()=>updatePreview(true));side.addEventListener('change',()=>updatePreview(true));
@@ -706,7 +741,7 @@ function submitNewGame(form) {
   next.date = new Date(String(data.get('date'))+'T12:00:00').toISOString();
   next.configured = true;
   const presetId=String(data.get('preset')||'');
-  if(presetId){const preset=form.rosterSnapshot?.teams.find(t=>t.id===presetId);const side=String(data.get('presetSide'));if(!preset||!['home','away'].includes(side))throw new Error(tr("Valitse kokoonpano uudelleen."));next.roster=preset.players.map(([n,name])=>({n:String(n),name,team:side}));if(preset.goalkeeper?.number!==null && preset.goalkeeper?.number!==undefined) next.roster.push({n:String(preset.goalkeeper.number),name:preset.goalkeeper.name,team:side});next.rosterPreset={event:form.rosterSnapshot.event,updated:form.rosterSnapshot.updated,id:preset.id,side,...(preset.goalkeeper?{goalkeeper:clone(preset.goalkeeper)}:{})};}
+  if(presetId){const preset=form.rosterSnapshot?.teams.find(t=>t.id===presetId);const side=String(data.get('presetSide'));if(!preset||!['home','away'].includes(side))throw new Error(tr("Valitse kokoonpano uudelleen."));next.roster=presetPlayers(preset).map(([n,name])=>({n:String(n),name,team:side}));next.rosterPreset={event:form.rosterSnapshot.event,updated:form.rosterSnapshot.updated,id:preset.id,side,...(preset.goalkeeper?{goalkeeper:clone(preset.goalkeeper)}:{}),...(preset.goalkeepers?{goalkeepers:clone(preset.goalkeepers)}:{})};}
   next=applyTeamSetup(next,data);
   // Only a fresh preset may supply a name for a newly entered keeper jersey.
   const keeper=presetGoalkeeper(next.rosterPreset?.side,next);

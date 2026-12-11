@@ -1,109 +1,173 @@
 {
   "schema": 1,
-  "event": "GrIFK – EKS",
-  "updated": "2026-11-28",
-  "opponent": "GrIFK",
-  "side": "away",
+  "event": "EVU Hopeakiekko 12.12.2026",
+  "updated": "2026-12-11",
+  "opponent": "Vastustaja",
+  "side": "home",
   "teams": [
     {
       "id": "blue",
       "name": "Blue",
       "goalkeeper": {
-        "name": "Kopiloff",
-        "number": null
+        "name": "Mikkola",
+        "number": 29
       },
       "players": [
         [
-          58,
-          "Honkimaa"
+          8,
+          "Kunttu"
         ],
         [
-          15,
-          "Haho"
+          64,
+          "Kämäräinen"
         ],
         [
-          26,
-          "Jantunen"
+          66,
+          "Heikel"
         ],
         [
           77,
-          "Koskela"
+          "Lehtinen"
+        ],
+        [
+          82,
+          "Taanonen"
+        ],
+        [
+          88,
+          "Pyykkö"
+        ],
+        [
+          98,
+          "Alho"
+        ]
+      ]
+    },
+    {
+      "id": "black",
+      "name": "Black",
+      "goalkeepers": [
+        {
+          "name": "Kouhia",
+          "number": 16
+        },
+        {
+          "name": "Koponen",
+          "number": 61
+        }
+      ],
+      "players": [
+        [
+          8,
+          "Seppä"
+        ],
+        [
+          16,
+          "Kouhia"
         ],
         [
           19,
           "Pekkarinen"
         ],
         [
+          21,
+          "Kytölä"
+        ],
+        [
+          29,
+          "Hagelberg"
+        ],
+        [
+          61,
+          "Koponen"
+        ],
+        [
           64,
           "Laurila"
+        ],
+        [
+          92,
+          "Ahteela"
         ]
       ]
     },
     {
       "id": "white",
       "name": "White",
-      "goalkeeper": {
-        "name": "Koponen",
-        "number": null
-      },
       "players": [
         [
-          11,
-          "Schlosser"
+          9,
+          "Moll"
+        ],
+        [
+          10,
+          "Pilv"
         ],
         [
           14,
           "Niemelä"
         ],
         [
-          24,
-          "Kniazev"
+          15,
+          "Haho"
         ],
         [
-          18,
-          "Suokko"
+          20,
+          "Halme"
         ],
         [
-          98,
-          "Alho"
+          26,
+          "Jantunen"
         ],
         [
-          88,
-          "Pyykkö"
+          51,
+          "Kulmala"
+        ],
+        [
+          58,
+          "Honkimaa"
+        ],
+        [
+          61,
+          "Koponen"
         ]
       ]
     },
     {
       "id": "yellow",
       "name": "Yellow",
-      "goalkeeper": {
-        "name": "Hannonen",
-        "number": null
-      },
       "players": [
         [
-          28,
-          "Lehto"
+          11,
+          "Schlosser"
         ],
         [
           12,
           "Nylund"
         ],
         [
-          36,
-          "Rämä"
+          17,
+          "Hannonen"
         ],
         [
-          18,
-          "Tapioharju"
+          24,
+          "Kniazev"
+        ],
+        [
+          28,
+          "Lehto"
+        ],
+        [
+          89,
+          "Koski"
         ],
         [
           91,
           "Luukkanen"
         ],
         [
-          66,
-          "Heikel"
+          99,
+          "Myllysilta"
         ]
       ]
     }
