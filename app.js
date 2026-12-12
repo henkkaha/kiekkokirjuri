@@ -1,17 +1,18 @@
 import { VERSION, createGame, normalizeState, elapsed, elapsedPrecise, formatTime, score, teamStats,
   playerStats, periodStats, archiveAndNew, openArchive, validateEvent,
-  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.5';
-import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.5';
-import { textReport, createPoster } from './reports.js?v=0.8.5';
-import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.5';
-import { renderHelp } from './help.js?v=0.8.5';
+  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.6';
+import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.6';
+import { textReport, createPoster } from './reports.js?v=0.8.6';
+import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.6';
+import { renderHelp } from './help.js?v=0.8.6';
 import { FEEDBACK_STORAGE_KEY, FEEDBACK_KINDS, getFeedbackKinds, FEEDBACK_LIMITS, createFeedbackDraft,
-  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.5';
+  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.6';
 
-import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.5';
-import { uiText as tr } from './ui-messages.js?v=0.8.5';
-import { domainText } from './domain-messages.js?v=0.8.5';
-import { confirmEventSaved } from './haptics.js?v=0.8.5';
+import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.6';
+import { uiText as tr } from './ui-messages.js?v=0.8.6';
+import { domainText } from './domain-messages.js?v=0.8.6';
+import { confirmEventSaved } from './haptics.js?v=0.8.6';
+import { saveOrPreviewImage, openImagePreview } from './image-export.js?v=0.8.6';
 
 let savedLanguage = null;
 try { savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* Language remains usable in memory. */ }
@@ -1131,24 +1132,79 @@ async function showPoster(game, language, includeLink=false) {
   sharedMatchURL=link?.url||null;
   if(posterURL)URL.revokeObjectURL(posterURL);
   posterURL=URL.createObjectURL(blob);
-  const linkControls=sharedMatchURL?`<div class="shared-link-card"><h3>${tr("Yksi kuva, kolme kieltä.")}</h3><p>${tr("Linkin avaaja valitsee suomen, englannin tai ruotsin. Kirjautumista ei tarvita.")}</p><div class="shared-link-actions"><a class="button" href="${escapeHTML(sharedMatchURL)}" target="_blank" rel="noopener">${tr("Avaa kooste")}</a><button class="button" type="button" data-action="copy-match-link">${icon('text')}${tr("Kopioi linkki")}</button></div><textarea id="match-link" class="report-text shared-link-text" readonly hidden aria-label="${tr("Koostelinkki")}">${escapeHTML(sharedMatchURL)}</textarea><p class="field-note">${tr("Linkki näyttää jakamishetken tilanteen. Jos korjaat ottelua, jaa uusi linkki.")}</p></div>`:'';
-  openSheet(tr(includeLink?"Jaa ottelu":"Ottelukuva"),tr('Kuvan kieli: {language}',{language:exportLanguageName()}),`${linkControls}<div class="poster-wrap"><img class="poster-preview" src="${posterURL}" alt="${escapeHTML(tr('Ottelukooste: {home} vastaan {away}',{home:displayTeam(requestedGame,'home'),away:displayTeam(requestedGame,'away')}))}"></div>${sharedMatchURL?`<p class="field-note share-target-note">${tr("Jos WhatsAppiin siirtyy vain kuva, liitä viestiin linkki Kopioi linkki -painikkeella.")}</p>`:''}${link?.error?`<p class="helper-box">${escapeHTML(matchLinkError(link.error))}</p>`:''}`,
-    `<button class="button" type="button" data-action="download-poster">${icon('download')}${tr("Lataa PNG")}</button><button class="button primary" type="button" data-action="share-poster">${icon('share')}${tr(sharedMatchURL?"Jaa kuva ja linkki":"Jaa kuva")}</button>`);
+  const linkControls=sharedMatchURL?`<div class="shared-link-card"><h3>${tr("Yksi kuva, kolme kieltä.")}</h3><p>${tr("Linkin avaaja valitsee suomen, englannin tai ruotsin. Kirjautumista ei tarvita.")}</p><div class="shared-link-actions"><a class="button" href="${escapeHTML(sharedMatchURL)}" target="_blank" rel="noopener">${tr("Avaa kooste")}</a><button id="copy-match-link" class="button" type="button" data-action="copy-match-link">${icon('text')}${tr("Kopioi linkki")}</button></div><p id="match-link-status" class="inline-action-status" role="status" aria-live="polite" aria-atomic="true"></p><textarea id="match-link" class="report-text shared-link-text" readonly hidden aria-label="${tr("Koostelinkki")}">${escapeHTML(sharedMatchURL)}</textarea><p class="field-note">${tr("Linkki näyttää jakamishetken tilanteen. Jos korjaat ottelua, jaa uusi linkki.")}</p></div>`:'';
+  openSheet(tr(includeLink?"Jaa ottelu":"Ottelukuva"),tr('Kuvan kieli: {language}',{language:exportLanguageName()}),`${linkControls}<button class="poster-wrap poster-open" type="button" data-action="preview-poster" aria-label="${tr("Avaa kuva isona")}"><img class="poster-preview" src="${posterURL}" alt="${escapeHTML(tr('Ottelukooste: {home} vastaan {away}',{home:displayTeam(requestedGame,'home'),away:displayTeam(requestedGame,'away')}))}"></button><p class="field-note poster-open-hint">${tr("Napauta kuvaa avataksesi sen isona.")}</p>${sharedMatchURL?`<p class="field-note share-target-note">${tr("Jos WhatsAppiin siirtyy vain kuva, liitä viestiin linkki Kopioi linkki -painikkeella.")}</p>`:''}${link?.error?`<p class="helper-box">${escapeHTML(matchLinkError(link.error))}</p>`:''}`,
+    `<button id="save-poster" class="button" type="button" data-action="save-poster">${icon('image')}${tr("Tallenna kuva")}</button><button id="share-poster" class="button primary" type="button" data-action="share-poster">${icon('share')}${tr(sharedMatchURL?"Jaa kuva ja linkki":"Jaa kuva")}</button>`);
 }
 async function copyMatchLink() {
-  if(!sharedMatchURL)return;
-  try {await navigator.clipboard.writeText(sharedMatchURL);notify(tr("Koostelinkki kopioitu. Liitä se WhatsApp-viestiin."));}
-  catch {const field=$('match-link');if(field){field.hidden=false;field.select();}formError(tr("Valitse ja kopioi linkki käsin."));}
+  const button=$('copy-match-link'), status=$('match-link-status'), field=$('match-link');
+  if(!sharedMatchURL || !button || !status || button.disabled)return;
+  const link=sharedMatchURL, token=sheetToken;
+  const isCurrent=()=>$('sheet').open && sheetToken===token && sharedMatchURL===link && $('match-link-status')===status;
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  button.innerHTML=`${icon('text')}${tr("Kopioidaan…")}`;
+  status.textContent='';status.dataset.kind='';
+  try {
+    await navigator.clipboard.writeText(link);
+    if(!isCurrent())return;
+    button.innerHTML=`${icon('check')}${tr("Kopioitu")}`;
+    button.dataset.copied='true';
+    status.textContent=tr("Linkki kopioitu leikepöydälle.");status.dataset.kind='success';
+    if(field)field.hidden=true;
+  } catch {
+    if(!isCurrent())return;
+    button.innerHTML=`${icon('text')}${tr("Kopioi linkki")}`;delete button.dataset.copied;
+    status.textContent=tr("Valitse ja kopioi linkki käsin.");status.dataset.kind='error';
+    if(field){field.hidden=false;field.focus();field.select();field.scrollIntoView({block:'nearest'});}
+  } finally {
+    if(isCurrent()){button.disabled=false;button.removeAttribute('aria-busy');}
+  }
+}
+function posterExportOptions() {
+  return {
+    filename:safeFilename(reportGame,`ottelukooste-${reportLanguage}.png`),
+    alt:tr('Ottelukooste: {home} vastaan {away}',{home:displayTeam(reportGame,'home'),away:displayTeam(reportGame,'away')}),
+    language:getLanguage(),
+  };
+}
+function openPosterImage() {
+  if(posterBlob && reportGame)openImagePreview(posterBlob,posterExportOptions());
+}
+async function savePoster() {
+  const button=$('save-poster'), shareButton=$('share-poster');
+  if(!posterBlob || !reportGame || button?.disabled)return;
+  const blob=posterBlob, game=reportGame, token=sheetToken;
+  const isCurrent=()=>$('sheet').open && sheetToken===token && posterBlob===blob && reportGame===game;
+  if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
+  if(shareButton)shareButton.disabled=true;
+  try {
+    // The PNG is already ready: call the device share API in this tap's activation.
+    await saveOrPreviewImage(blob,{...posterExportOptions(),isCurrent});
+  } finally {
+    if(isCurrent()){
+      if(button){button.disabled=false;button.removeAttribute('aria-busy');}
+      if(shareButton)shareButton.disabled=false;
+    }
+  }
 }
 async function sharePoster() {
-  if(!posterBlob||!reportGame)return;
-  const file=new File([posterBlob],safeFilename(reportGame,`ottelukooste-${reportLanguage}.png`),{type:'image/png'});
-  const goals=score(reportGame);
-  const data={files:[file],title:tr("Ottelukooste")};
-  if(sharedMatchURL){data.url=sharedMatchURL;data.text=`${displayTeam(reportGame,'home')} ${goals.home}–${goals.away} ${displayTeam(reportGame,'away')}\nSuomi · English · Svenska`;}
-  if(navigator.canShare?.(data)&&navigator.share) {
-    try {await navigator.share(data);} catch(error){if(error.name!=='AbortError')formError(tr(sharedMatchURL?"Jakaminen ei onnistunut. Lataa PNG-kuva ja kopioi linkki viestiin.":"Jakaminen ei onnistunut. Voit ladata kuvan PNG-tiedostona."));}
-  } else {download(posterBlob,file.name);notify(tr(sharedMatchURL?"Kuva ladattu. Kopioi lisäksi linkki WhatsApp-viestiin.":"Kuva ladattu. Voit jakaa sen laitteen tiedostoista."));}
+  const button=$('share-poster'), saveButton=$('save-poster');
+  if(!posterBlob||!reportGame||button?.disabled)return;
+  const blob=posterBlob, game=reportGame, token=sheetToken;
+  const isCurrent=()=>$('sheet').open && sheetToken===token && posterBlob===blob && reportGame===game;
+  if(button)button.disabled=true;
+  if(saveButton)saveButton.disabled=true;
+  try {
+    const file=new File([blob],safeFilename(game,`ottelukooste-${reportLanguage}.png`),{type:'image/png'});
+    const goals=score(game), data={files:[file],title:tr("Ottelukooste")};
+    if(sharedMatchURL){data.url=sharedMatchURL;data.text=`${displayTeam(game,'home')} ${goals.home}–${goals.away} ${displayTeam(game,'away')}\nSuomi · English · Svenska`;}
+    if(navigator.canShare?.({files:[file]})&&navigator.share)await navigator.share(data);
+    else if(isCurrent())openPosterImage();
+  } catch(error) {
+    if(error.name!=='AbortError' && isCurrent())openPosterImage();
+  } finally {
+    if(isCurrent()){if(button)button.disabled=false;if(saveButton)saveButton.disabled=false;}
+  }
 }
 function navigate(destination) {
   if(view===destination)return;
@@ -1221,7 +1277,8 @@ document.addEventListener('click',async event=>{
       case 'copy-match-link':await copyMatchLink();break;
       case 'download-report':download(new Blob([textReport(reportGame,reportLanguage)],{type:'text/plain;charset=utf-8'}),safeFilename(reportGame,`ottelukooste-${reportLanguage}.txt`));break;
       case 'copy-report':try{await navigator.clipboard.writeText(textReport(reportGame,reportLanguage));notify(tr("Ottelukooste kopioitu."));}catch{$('report-text').select();formError(tr("Valitse ja kopioi teksti käsin. Selain ei sallinut automaattista kopiointia."));}break;
-      case 'download-poster':if(posterBlob)download(posterBlob,safeFilename(reportGame,`ottelukooste-${reportLanguage}.png`));break;
+      case 'save-poster':await savePoster();break;
+      case 'preview-poster':openPosterImage();break;
       case 'share-poster':await sharePoster();break;
       case 'install-help':showInstallHelp();break;
       case 'check-update':{button.disabled=true;try{const result=await checkForUpdate();notify(result?.updateAvailable?tr("Uusi versio on valmis ladattavaksi."):result?.state==='error'||!result?.online?result?.message||tr("Päivityksen tarkistaminen vaatii verkkoyhteyden."):tr('Käytössä on uusin versio {version}.',{version:VERSION}));}finally{button.disabled=false;}break;}

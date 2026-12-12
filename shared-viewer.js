@@ -1,8 +1,9 @@
-import { LANGUAGES, resolveLanguage, getLocale } from './i18n.js?v=0.8.5';
-import { score, teamStats, periodStats, playerStats, formatTime, getTeamColor } from './model.js?v=0.8.5';
-import { textReport, createPoster } from './reports.js?v=0.8.5';
-import { readMatchLink } from './shared-link.js?v=0.8.5';
-import { sharedText } from './shared-messages.js?v=0.8.5';
+import { LANGUAGES, resolveLanguage, getLocale } from './i18n.js?v=0.8.6';
+import { score, teamStats, periodStats, playerStats, formatTime, getTeamColor } from './model.js?v=0.8.6';
+import { textReport, createPoster } from './reports.js?v=0.8.6';
+import { readMatchLink } from './shared-link.js?v=0.8.6';
+import { sharedText } from './shared-messages.js?v=0.8.6';
+import { openImagePreview } from './image-export.js?v=0.8.6';
 
 // This page deliberately never imports app.js or reads/writes match storage.
 let language = resolveLanguage(null, navigator.languages?.length ? navigator.languages : [navigator.language]);
@@ -20,6 +21,7 @@ const paths = {
   text: '<path d="M6 3h9l4 4v14H6V3ZM15 3v5h4M9 12h7M9 16h7"/>',
   link: '<path d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M14 8l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
 };
 const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${paths[name]}</svg>`;
@@ -73,7 +75,7 @@ function render() {
       <div class="hero-state"><strong>${tr(game.finished ? 'Lopputulos' : 'Jakamishetken tilanne')}</strong><span>${tr('Erä {period} · Kellossa {time}',{period:game.period,time:remaining})}</span></div>
     </section>
     <p class="snapshot-note">${icon('info')}<span>${tr('Linkki näyttää jakamishetken tiedot. Myöhemmät korjaukset näkyvät uudessa linkissä.')}</span></p>
-    <section class="export-tools" aria-label="${tr('Tallenna omalla kielelläsi')}"><button type="button" class="viewer-button primary" data-export="image" ${imageBusy?'disabled':''}>${icon('image')}<span>${tr(imageBusy?'Kuva valmistuu…':'Lataa ottelukuva')}</span></button><button type="button" class="viewer-button" data-export="text">${icon('text')}<span>${tr('Lataa tekstikooste')}</span></button><button type="button" class="viewer-button" data-export="link">${icon('link')}<span>${tr('Kopioi linkki')}</span></button></section>
+    <section class="export-tools" aria-label="${tr('Tallenna omalla kielelläsi')}"><button type="button" class="viewer-button primary" data-export="image" ${imageBusy?'disabled':''}>${icon('image')}<span>${tr(imageBusy?'Kuva valmistuu…':'Avaa ottelukuva')}</span></button><button type="button" class="viewer-button" data-export="text">${icon('text')}<span>${tr('Lataa tekstikooste')}</span></button><button type="button" class="viewer-button" data-export="link">${icon('link')}<span>${tr('Kopioi linkki')}</span></button></section>
     <div class="summary-columns">
       <section class="summary-card"><h2>${tr('Joukkuetilastot')}</h2><div class="comparison-teams"><span>${teamDot('home')}${escapeHTML(teamName('home'))}</span><span>${teamDot('away')}${escapeHTML(teamName('away'))}</span></div>${[['goals','Maalit'],['shots','Laukaukset maalia kohti'],['saves','Torjunnat'],['penaltyMinutes','Jäähyminuutit']].map(([key,label])=>`<div class="comparison-row"><strong>${stats.home[key]}</strong><span>${tr(label)}</span><strong>${stats.away[key]}</strong></div>`).join('')}</section>
       <section class="summary-card"><h2>${tr('Erät')}</h2><table class="period-table"><thead><tr><th scope="col">${tr('Erä')}</th><th scope="col">${tr('Koti')}</th><th scope="col">${tr('Vieras')}</th></tr></thead><tbody>${periodStats(game).map(period=>`<tr><th scope="row">${period.period}</th><td>${period.home}</td><td>${period.away}</td></tr>`).join('')}</tbody></table></section>
@@ -90,13 +92,55 @@ function notice(message) {
   $('viewer-notice').hidden = false;
   noticeTimer = setTimeout(()=>{$('viewer-notice').hidden=true;},5500);
 }
-function filename(extension, selectedLanguage) {
-  return `${game.home}-${game.away}-${selectedLanguage}.${extension}`.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/-+/g,'-').toLowerCase();
+function filename(extension, selectedLanguage, selectedGame=game) {
+  return `${selectedGame.home}-${selectedGame.away}-${selectedLanguage}.${extension}`.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/-+/g,'-').toLowerCase();
 }
 function download(blob,name) {
   const url=URL.createObjectURL(blob), anchor=document.createElement('a');
   anchor.href=url;anchor.download=name;document.body.appendChild(anchor);anchor.click();anchor.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function copyViewerLink(button) {
+  if (button.disabled) return;
+  const requestedGame=game, requestedLanguage=language, requestedURL=location.href, token=readToken;
+  const isCurrent=()=>token===readToken && requestedGame===game && requestedLanguage===language && button.isConnected;
+  button.disabled=true;
+  button.setAttribute('aria-busy','true');
+  button.querySelector('span').textContent=tr('Kopioidaan…');
+  $('viewer-notice').hidden=true;
+  try {
+    await navigator.clipboard.writeText(requestedURL);
+    if (!isCurrent()) return;
+    button.innerHTML=`${icon('check')}<span>${tr('Kopioitu')}</span>`;
+    notice(tr('Linkki kopioitu leikepöydälle.'));
+  } catch {
+    if (!isCurrent()) return;
+    button.innerHTML=`${icon('link')}<span>${tr('Kopioi linkki')}</span>`;
+    notice(tr('Kopiointi ei onnistunut. Voit kopioida linkin selaimen osoiteriviltä.'));
+  } finally {
+    if (isCurrent()) { button.disabled=false;button.removeAttribute('aria-busy'); }
+  }
+}
+async function openViewerImage(button) {
+  if (imageBusy) return;
+  const requestedGame=game, requestedLanguage=language, token=++exportToken;
+  const requestedFilename=filename('png',requestedLanguage,requestedGame);
+  const team=side=>requestedGame[side]==='Vastustaja'?sharedText('Vastustaja',{},requestedLanguage):requestedGame[side];
+  const alt=sharedText('Ottelukooste: {home} vastaan {away}',{home:team('home'),away:team('away')},requestedLanguage);
+  const isCurrent=()=>token===exportToken && requestedGame===game && requestedLanguage===language && button.isConnected;
+  imageBusy=true;button.disabled=true;button.setAttribute('aria-busy','true');
+  button.querySelector('span').textContent=tr('Kuva valmistuu…');
+  try {
+    const blob=await createPoster(requestedGame,requestedLanguage);
+    // Generation is asynchronous. Let the preview's save button provide a new
+    // user gesture before asking iPhone Safari to open its native share sheet.
+    if (isCurrent()) openImagePreview(blob,{filename:requestedFilename,alt,language:requestedLanguage});
+  } catch {
+    if (isCurrent()) notice(tr('Kuvan luominen ei onnistunut. Yritä uudelleen.'));
+  } finally {
+    if (token===exportToken) imageBusy=false;
+    if (isCurrent()) { button.disabled=false;button.removeAttribute('aria-busy');button.querySelector('span').textContent=tr('Avaa ottelukuva'); }
+  }
 }
 document.addEventListener('click',async event=>{
   if (event.target.closest('#skip-link')) {
@@ -111,18 +155,11 @@ document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-export]');
   if (!button || !game) return;
   if (button.dataset.export==='link') {
-    try { await navigator.clipboard.writeText(location.href);notice(tr('Linkki kopioitu.')); }
-    catch { notice(tr('Kopiointi ei onnistunut. Voit kopioida linkin selaimen osoiteriviltä.')); }
+    await copyViewerLink(button);
   } else if (button.dataset.export==='text') {
     download(new Blob([textReport(game,language)],{type:'text/plain;charset=utf-8'}),filename('txt',language));
-  } else if (button.dataset.export==='image' && !imageBusy) {
-    const requestedGame=game, requestedLanguage=language, token=++exportToken;
-    imageBusy=true;button.disabled=true;button.querySelector('span').textContent=tr('Kuva valmistuu…');
-    try {
-      const blob=await createPoster(requestedGame,requestedLanguage);
-      if (token===exportToken && requestedGame===game) download(blob,filename('png',requestedLanguage));
-    } catch { if(token===exportToken)notice(tr('Kuvan luominen ei onnistunut. Yritä uudelleen.')); }
-    finally { if(token===exportToken){imageBusy=false;button.disabled=false;button.querySelector('span').textContent=tr('Lataa ottelukuva');} }
+  } else if (button.dataset.export==='image') {
+    await openViewerImage(button);
   }
 });
 async function loadMatch() {

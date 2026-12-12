@@ -1,5 +1,5 @@
 /* Kiekkokirjuri: an immutable, complete offline shell for each release. */
-const RELEASE = '0.8.5';
+const RELEASE = '0.8.6';
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `kiekkokirjuri:${SCOPE.pathname}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE}`;
@@ -20,6 +20,8 @@ const ASSETS = [
   `./help.js?v=${RELEASE}`,
   `./feedback.js?v=${RELEASE}`,
   `./haptics.js?v=${RELEASE}`,
+  `./image-export.js?v=${RELEASE}`,
+  `./image-export.css?v=${RELEASE}`,
   `./i18n.js?v=${RELEASE}`,
   `./ui-messages.js?v=${RELEASE}`,
   `./domain-messages.js?v=${RELEASE}`,
@@ -39,7 +41,7 @@ const ASSETS = [
   './assets/apple-touch-icon-kk.png',
 ].map(path => new URL(path, SCOPE).href);
 const ASSET_URLS = new Set(ASSETS);
-const MODULE_PATHS = new Set(['app.js', 'model.js', 'reports.js', 'pwa.js', 'help.js', 'feedback.js', 'haptics.js', 'i18n.js', 'ui-messages.js', 'domain-messages.js', 'model-messages.js', 'pwa-messages.js', 'help-messages.js', 'report-messages.js', 'styles.css', 'help.css', 'shared-link.js', 'shared-viewer.js', 'shared-viewer.css', 'shared-messages.js']
+const MODULE_PATHS = new Set(['app.js', 'model.js', 'reports.js', 'pwa.js', 'help.js', 'feedback.js', 'haptics.js', 'image-export.js', 'image-export.css', 'i18n.js', 'ui-messages.js', 'domain-messages.js', 'model-messages.js', 'pwa-messages.js', 'help-messages.js', 'report-messages.js', 'styles.css', 'help.css', 'shared-link.js', 'shared-viewer.js', 'shared-viewer.css', 'shared-messages.js']
   .map(path => new URL(path, SCOPE).pathname));
 
 function belongsToScope(url) {

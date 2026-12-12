@@ -1,4 +1,4 @@
-import { createTranslator } from './i18n.js?v=0.8.5';
+import { createTranslator } from './i18n.js?v=0.8.6';
 
 export const UI_MESSAGES = {
   "Jaa ottelu": {"en": "Share match", "sv": "Dela match"},
@@ -17,6 +17,12 @@ export const UI_MESSAGES = {
   "Linkin avaaja valitsee suomen, englannin tai ruotsin. Kirjautumista ei tarvita.": {"en": "Anyone opening the link can choose Finnish, English or Swedish. No sign-in needed.", "sv": "Den som öppnar länken kan välja finska, engelska eller svenska. Ingen inloggning behövs."},
   "Avaa kooste": {"en": "Open summary", "sv": "Öppna referatet"},
   "Kopioi linkki": {"en": "Copy link", "sv": "Kopiera länk"},
+  "Kopioidaan…": {"en": "Copying…", "sv": "Kopierar…"},
+  "Kopioitu": {"en": "Copied", "sv": "Kopierat"},
+  "Linkki kopioitu leikepöydälle.": {"en": "Link copied to clipboard.", "sv": "Länken har kopierats till urklipp."},
+  "Tallenna kuva": {"en": "Save image", "sv": "Spara bild"},
+  "Avaa kuva isona": {"en": "Open full-size image", "sv": "Öppna bilden i full storlek"},
+  "Napauta kuvaa avataksesi sen isona.": {"en": "Tap the image to open it full-size.", "sv": "Tryck på bilden för att öppna den i full storlek."},
   "Koostelinkki": {"en": "Summary link", "sv": "Referatlänk"},
   "Linkki näyttää jakamishetken tilanteen. Jos korjaat ottelua, jaa uusi linkki.": {"en": "The link shows the match as it was when shared. Share a new link after making corrections.", "sv": "Länken visar matchen som den såg ut när den delades. Dela en ny länk efter ändringar."},
   "Jos WhatsAppiin siirtyy vain kuva, liitä viestiin linkki Kopioi linkki -painikkeella.": {"en": "If WhatsApp receives only the image, use Copy link to add the link to your message.", "sv": "Om bara bilden följer med till WhatsApp kan du lägga till länken med Kopiera länk."},

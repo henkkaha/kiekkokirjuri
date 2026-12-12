@@ -1,4 +1,4 @@
-import { createTranslator } from './i18n.js?v=0.8.5';
+import { createTranslator } from './i18n.js?v=0.8.6';
 
 export const SHARED_MESSAGES = {
   'Ottelukooste': { en: 'Match summary', sv: 'Matchreferat' },
@@ -13,11 +13,14 @@ export const SHARED_MESSAGES = {
   'Erä {period} · Kellossa {time}': { en: 'Period {period} · Time remaining {time}', sv: 'Period {period} · Tid kvar {time}' },
   'Linkki näyttää jakamishetken tiedot. Myöhemmät korjaukset näkyvät uudessa linkissä.': { en: 'This link shows the match as it was shared. Later corrections appear in a new link.', sv: 'Länken visar matchen som den såg ut när den delades. Senare korrigeringar visas i en ny länk.' },
   'Tallenna omalla kielelläsi': { en: 'Save in your language', sv: 'Spara på ditt språk' },
-  'Lataa ottelukuva': { en: 'Download match image', sv: 'Ladda ner matchbild' },
+  'Avaa ottelukuva': { en: 'Open match image', sv: 'Öppna matchbild' },
+  'Ottelukooste: {home} vastaan {away}': { en: 'Match summary: {home} vs {away}', sv: 'Matchreferat: {home} mot {away}' },
   'Lataa tekstikooste': { en: 'Download text summary', sv: 'Ladda ner textreferat' },
   'Kopioi linkki': { en: 'Copy link', sv: 'Kopiera länk' },
   'Kuva valmistuu…': { en: 'Creating image…', sv: 'Skapar bilden…' },
-  'Linkki kopioitu.': { en: 'Link copied.', sv: 'Länken kopierades.' },
+  'Kopioidaan…': { en: 'Copying…', sv: 'Kopierar…' },
+  'Kopioitu': { en: 'Copied', sv: 'Kopierad' },
+  'Linkki kopioitu leikepöydälle.': { en: 'Link copied to clipboard.', sv: 'Länken har kopierats till urklipp.' },
   'Kopiointi ei onnistunut. Voit kopioida linkin selaimen osoiteriviltä.': { en: 'Could not copy the link. You can copy it from your browser’s address bar.', sv: 'Det gick inte att kopiera länken. Du kan kopiera den från webbläsarens adressfält.' },
   'Kuvan luominen ei onnistunut. Yritä uudelleen.': { en: 'Could not create the image. Please try again.', sv: 'Det gick inte att skapa bilden. Försök igen.' },
   'Joukkuetilastot': { en: 'Team statistics', sv: 'Lagstatistik' },

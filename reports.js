@@ -1,8 +1,8 @@
-import { elapsed, formatTime, score, teamStats, playerStats, periodStats } from './model.js?v=0.8.5';
+import { elapsed, formatTime, score, teamStats, playerStats, periodStats } from './model.js?v=0.8.6';
 
-import { createTranslator, getLanguage, getLocale } from './i18n.js?v=0.8.5';
-import { domainText } from './domain-messages.js?v=0.8.5';
-import { REPORT_MESSAGES } from './report-messages.js?v=0.8.5';
+import { createTranslator, getLanguage, getLocale } from './i18n.js?v=0.8.6';
+import { domainText } from './domain-messages.js?v=0.8.6';
+import { REPORT_MESSAGES } from './report-messages.js?v=0.8.6';
 export { REPORT_MESSAGES };
 
 const translate = createTranslator(REPORT_MESSAGES);

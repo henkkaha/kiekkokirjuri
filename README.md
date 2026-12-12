@@ -4,7 +4,21 @@ Offline-ottelukirjuri Kiekko-Espoon väreissä. Julkaistu GitHub Pagesiin:
 
 **https://henkkaha.github.io/kiekkokirjuri/**
 
-Versio **0.8.5**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+Versio **0.8.6**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+
+### Päivitys 0.8.6: näkyvä kopiointivahvistus ja kuvan tallennus
+
+**Kopioi linkki** näyttää onnistuneen leikepöytäkirjoituksen jälkeen valintamerkin, tekstin **Kopioitu** ja samassa jakamisikkunassa ilmoituksen **Linkki kopioitu leikepöydälle.** Ilmoitus ei jää modaalin taakse. Jos selain estää kopioinnin, näkyviin tulee valittava linkkikenttä ja ohje käsin kopioimiseen. Myös jaettu koostesivu näyttää kopioinnin vahvistuksen.
+
+**Tallenna kuva** korvaa Lataa PNG -painikkeen. Valmis PNG avaa tiedostojen jakamista tukevan puhelimen oman tallennus- ja jakovalikon suoraan painalluksesta. Valikko välittää vain kuvan, jotta sen tallentaminen on mahdollisimman suoraviivaista. **Jaa kuva ja linkki** säilyy erillisenä toimintona. Peruuttaminen jättää jakamisikkunan ennalleen.
+
+Kuvaa napauttamalla saa koko ruudun esikatselun, jossa on oikea kuvaelementti, sulkemispainike ja tallennusohje. Kuvan voi painaa pitkään puhelimen tarjoamia tallennusvaihtoehtoja varten, avata tuetun laitteen jakovalikon tai valita **Lataa kuvatiedosto**. Esikatselu avautuu myös, jos tiedostojen jako ei ole käytettävissä tai epäonnistuu. Sovellus ei aloita varalatausta itsestään eikä väitä kuvaa tallennetuksi Kuvat-sovellukseen: lopullinen kohde valitaan laitteen valikossa. Jaetulla koostesivulla **Avaa ottelukuva** luo kuvan valitulla kielellä ja avaa saman esikatselun.
+
+Uudet tekstit toimivat suomeksi, englanniksi ja ruotsiksi. Esikatselun tiedostot kuuluvat pakolliseen offline-välimuistiin, ja kuvan kieli säilyy viennissä valittuna. Ottelutietojen tallennusmuoto ja kokoonpanot eivät muutu.
+
+Varmennus: **132/132 automaattista testiä** läpäistiin. Testit kattavat onnistuneen, estyneen ja vanhentuneen kopioinnin, valmiin kuvatiedoston jakamisen suoraan painalluksesta, peruutuksen ja virhetilanteet, esikatselun resurssien vapautuksen sekä uusien tiedostojen pakollisen offline-välimuistituksen. Selaimessa tarkistettiin 320 ja 440 pikselin näkymät, kopiointivahvistus ja estyneen kopioinnin vaihtoehto sekä tuetun jakamisen, peruutuksen ja virheen käsittely testirajapinnalla. Jaetun koostesivun englannin- ja ruotsinkieliset kuvat avautuivat oikeilla kielillä ja tiedostonimillä. Testipalvelin pysäytettiin: sekä kirjuri että katselusivu avautuivat uudelleen, uuden kuvan luominen ja esikatselu toimivat, ja PNG-tiedoston lataus onnistui. Fyysisen iPhonen tai Androidin käyttöjärjestelmän jakovalikkoa ei voitu testata tässä ympäristössä.
+
+Tekniset lähteet: [MDN: Navigator.share](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share), [WebKit: käyttäjän aktivointi](https://webkit.org/blog/13862/the-user-activation-api/).
 
 ### Päivitys 0.8.5: tallennuksen tuntopalaute
 
@@ -101,7 +115,7 @@ Turva-alueiden toteutus noudattaa [WebKitin ohjetta](https://webkit.org/blog/792
 
 ### Yksi ottelukuva ja monikielinen katselulinkki
 
-Valitse **Jaa ottelu**, sitten kuvan kieli **Suomi / English / Svenska**. Samasta ottelun tilanteesta valmistuvat PNG-kuva ja linkki katselusivulle. Jaa kuva ja linkki esimerkiksi WhatsApp-ryhmään. Jos jakokohde ei liitä linkkiä kuvan mukaan, **Kopioi linkki** mahdollistaa sen liittämisen viestiin erikseen. Kuvan voi myös ladata tiedostoksi.
+Valitse **Jaa ottelu**, sitten kuvan kieli **Suomi / English / Svenska**. Samasta ottelun tilanteesta valmistuvat PNG-kuva ja linkki katselusivulle. Jaa kuva ja linkki esimerkiksi WhatsApp-ryhmään. Jos jakokohde ei liitä linkkiä kuvan mukaan, **Kopioi linkki** mahdollistaa sen liittämisen viestiin erikseen. Kuvan voi myös tallentaa **Tallenna kuva** -painikkeesta tai avata esikatseluun kuvaa napauttamalla.
 
 Vastaanottaja avaa linkin ja valitsee koostesivun näkyvistä kielipainikkeista suomen, englannin tai ruotsin. Katselusivu ei tarvitse tunnusta eikä muuta vastaanottajan oman kirjaussovelluksen ottelua tai kieliasetusta. Sivulta voi myös ladata kuvan tai tekstikoosteen valitulla kielellä.
 
