@@ -130,6 +130,7 @@ function actualFunction(start, end) {
 }
 const commitSource = actualFunction('function commitQuickSave(', '\nfunction pickPlayer(');
 const submitSource = actualFunction('function parseTime(', '\nconst ROSTER_CACHE=');
+const attributionSource = actualFunction('function readGoalAttribution(', '\nfunction refreshGoalieSummary(');
 const closeSource = actualFunction('function closeSheet(', '\nfunction formError(');
 
 function commitHarness({ type = 'Maali', persistSucceeds = true, conflict = false } = {}) {
@@ -165,7 +166,7 @@ function commitHarness({ type = 'Maali', persistSucceeds = true, conflict = fals
     notify() { calls.push('notify'); },
     formError() { calls.push('error'); },
   };
-  const api = vm.runInNewContext(`${closeSource}\n${commitSource}\n${submitSource}\n({ commitQuickSave, submitEvent, closeSheet })`, context);
+  const api = vm.runInNewContext(`${attributionSource}\n${closeSource}\n${commitSource}\n${submitSource}\n({ commitQuickSave, submitEvent, closeSheet })`, context);
   return { api, context, calls, confirmed, fields, feedback };
 }
 

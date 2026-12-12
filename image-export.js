@@ -1,4 +1,4 @@
-import { createTranslator } from './i18n.js?v=0.8.7';
+import { createTranslator } from './i18n.js?v=0.9.0';
 
 export const IMAGE_EXPORT_MESSAGES = {
   'Tallenna kuva': { en: 'Save image', sv: 'Spara bild' },

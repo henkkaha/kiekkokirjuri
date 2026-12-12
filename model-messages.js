@@ -1,4 +1,4 @@
-import { createTranslator } from './i18n.js?v=0.8.7';
+import { createTranslator } from './i18n.js?v=0.9.0';
 
 export const MODEL_MESSAGES = {
   'Valitse joukkueen väri.': {en:'Choose the team color.',sv:'Välj lagets färg.'},
@@ -18,6 +18,12 @@ export const MODEL_MESSAGES = {
   'Ottelun maalivahtivalinnat eivät ole kelvolliset.': { en: 'The match contains invalid goalkeeper selections.', sv: 'Matchen innehåller ogiltiga målvaktsval.' },
   'Valitse maalivahti tai kirjaa ilman numeroa.': { en: 'Choose a goalkeeper or record without a number.', sv: 'Välj en målvakt eller registrera utan nummer.' },
   'Valitse maalivahti ennen torjunnan kirjaamista.': { en: 'Choose a goalkeeper before recording a save.', sv: 'Välj en målvakt innan du registrerar en räddning.' },
+  'Maalin maalivahtitieto ei ole kelvollinen.': { en: 'The goal contains invalid goalkeeper attribution.', sv: 'Målets målvaktsuppgift är ogiltig.' },
+  'Tunnetulle maalivahdille pitää antaa numero.': { en: 'A known goalkeeper must have a number.', sv: 'En känd målvakt måste ha ett nummer.' },
+  'Tuntemattomalle maalivahdille tai tyhjälle maalille ei voi antaa numeroa.': { en: 'An unknown goalkeeper or empty net cannot have a goalkeeper number.', sv: 'En okänd målvakt eller tom bur kan inte ha ett målvaktsnummer.' },
+  'Maalin maalivahtitiedon voi liittää vain maaliin.': { en: 'Goalkeeper attribution for a goal can only be attached to a goal.', sv: 'Uppgiften om målvakten vid ett mål kan bara anges för ett mål.' },
+  'Voittolaukauskilpailun voi merkitä vain maaliin tai torjuntaan.': { en: 'The shootout phase can only be attached to a goal or save.', sv: 'Straffläggning kan bara anges för ett mål eller en räddning.' },
+  'Tapahtuman pelivaihe ei ole kelvollinen.': { en: 'The event contains an invalid phase of play.', sv: 'Händelsens spelfas är ogiltig.' },
   'Rangaistusminuuttien pitää olla kokonaisluku väliltä 0–1000.': { en: 'Penalty minutes must be a whole number from 0 to 1000.', sv: 'Utvisningsminuterna måste vara ett heltal mellan 0 och 1000.' },
   'Varmuuskopion pitää sisältää ottelun tiedot.': { en: 'The backup must contain match data.', sv: 'Säkerhetskopian måste innehålla matchuppgifter.' },
   'Varmuuskopiosta puuttuu kelvollinen pelaaja- tai tapahtumalista.': { en: 'The backup is missing a valid player or event list.', sv: 'Säkerhetskopian saknar en giltig lista över spelare eller händelser.' },

@@ -1,7 +1,7 @@
-import { modelText } from './model-messages.js?v=0.8.7';
+import { modelText } from './model-messages.js?v=0.9.0';
 
 /** The storage shape deliberately stays compatible with ke-match-v1 backups. */
-export const VERSION = '0.8.7';
+export const VERSION = '0.9.0';
 
 const DEFAULT_LENGTH = 20 * 60;
 const NEW_EVENT_TYPES = new Set(['Maali', 'Torjunta', 'Jäähy']);
@@ -127,6 +127,40 @@ export function normalizeNumber(input) {
   return String(Number(value));
 }
 
+/** Attribution is a snapshot of the goal, never a guess based on today's active keeper. */
+function normalizeConcededGoalie(value) {
+  if (!record(value) || !['known', 'unknown', 'empty-net'].includes(value.status)) {
+    throw new Error(modelText('Maalin maalivahtitieto ei ole kelvollinen.'));
+  }
+  const result = { ...value };
+  if (result.status === 'known') {
+    result.number = normalizeNumber(result.number);
+    if (result.number === '') throw new Error(modelText('Tunnetulle maalivahdille pitää antaa numero.'));
+  } else if (own(result, 'number')) {
+    throw new Error(modelText('Tuntemattomalle maalivahdille tai tyhjälle maalille ei voi antaa numeroa.'));
+  }
+  return result;
+}
+
+/** Imports reject contradictions; editing an event type removes inapplicable form fields. */
+function normalizeGoalieEventFields(event, importing = false) {
+  if (event.concededGoalie !== undefined) {
+    if (event.type === 'Maali') event.concededGoalie = normalizeConcededGoalie(event.concededGoalie);
+    else if (importing) throw new Error(modelText('Maalin maalivahtitiedon voi liittää vain maaliin.'));
+    else delete event.concededGoalie;
+  } else delete event.concededGoalie;
+
+  if (event.phase !== undefined) {
+    if (event.type !== 'Maali' && event.type !== 'Torjunta') {
+      if (importing) throw new Error(modelText('Voittolaukauskilpailun voi merkitä vain maaliin tai torjuntaan.'));
+      delete event.phase;
+    } else if (!['regular', 'shootout'].includes(event.phase)) {
+      throw new Error(modelText('Tapahtuman pelivaihe ei ole kelvollinen.'));
+    }
+  } else delete event.phase;
+  return event;
+}
+
 /** null is unselected; an empty string explicitly selects a keeper without a number. */
 function normalizeActiveGoalies(value) {
   if (value === undefined) return { home: null, away: null };
@@ -144,6 +178,15 @@ export function getActiveGoalie(game, side) {
   return normalizeActiveGoalies(game?.activeGoalies)[team(side)];
 }
 
+/** Call at the initial goal tap, then keep the returned snapshot with that goal. */
+export function goalieForGoal(game, scoringSide) {
+  const opponent = team(scoringSide) === 'home' ? 'away' : 'home';
+  const number = getActiveGoalie(game, opponent);
+  return number === null || number === ''
+    ? { status: 'unknown' }
+    : { status: 'known', number };
+}
+
 /** Only future saves use this choice; existing events retain their original goalkeeper. */
 export function setActiveGoalie(game, side, number) {
   const selectedTeam = team(side);
@@ -155,6 +198,55 @@ export function setActiveGoalie(game, side, number) {
       && !next.roster.some(player => player.team === selectedTeam && player.n === selectedNumber)) {
     next.roster.push({ n: selectedNumber, name: '', team: selectedTeam });
   }
+  return next;
+}
+
+/** Explicit correction: this goalkeeper played the entire match for the selected side. */
+export function setMatchGoalie(game, side, number) {
+  const selectedTeam = team(side);
+  const selectedNumber = normalizeNumber(number);
+  if (selectedNumber === '') throw new Error(modelText('Tunnetulle maalivahdille pitää antaa numero.'));
+  const next = setActiveGoalie(game, selectedTeam, selectedNumber);
+  const opponent = selectedTeam === 'home' ? 'away' : 'home';
+  for (const event of next.events) {
+    if (event.phase === 'shootout') continue;
+    if (event.type === 'Torjunta' && event.team === selectedTeam) event.n = selectedNumber;
+    if (event.type === 'Maali' && event.team === opponent && event.concededGoalie?.status !== 'empty-net') {
+      event.concededGoalie = { ...event.concededGoalie, status: 'known', number: selectedNumber };
+    }
+  }
+  return next;
+}
+
+/** Correct attribution only; legacy assists, clocks, and other event data stay untouched. */
+export function setEventGoalie(game, eventId, assignment) {
+  const id = typeof eventId === 'string' || typeof eventId === 'number' ? String(eventId).trim() : '';
+  const indices = Array.isArray(game?.events) ? game.events.flatMap((event, index) =>
+    record(event) && (typeof event.id === 'string' || typeof event.id === 'number')
+      && String(event.id) === id ? [index] : []) : [];
+  if (!id || indices.length !== 1) {
+    throw new Error(modelText('Ottelun maalivahtivalinnat eivät ole kelvolliset.'));
+  }
+  const original = game.events[indices[0]];
+  if (original.type !== 'Maali' && original.type !== 'Torjunta') {
+    throw new Error(modelText('Ottelun maalivahtivalinnat eivät ole kelvolliset.'));
+  }
+  if (original.phase !== undefined && original.phase !== 'regular') {
+    throw new Error(modelText('Tapahtuman pelivaihe ei ole kelvollinen.'));
+  }
+  const goal = original.type === 'Maali';
+  if (!goal && typeof assignment !== 'string' && typeof assignment !== 'number') {
+    throw new Error(modelText('Valitse maalivahti tai kirjaa ilman numeroa.'));
+  }
+  const keeper = goal ? normalizeConcededGoalie(copy(assignment)) : normalizeNumber(assignment);
+  const next = copy(game);
+  const edited = next.events[indices[0]];
+  if (goal) {
+    const metadata = record(edited.concededGoalie) ? { ...edited.concededGoalie } : {};
+    delete metadata.status;
+    delete metadata.number;
+    edited.concededGoalie = { ...metadata, ...keeper };
+  } else edited.n = keeper;
   return next;
 }
 
@@ -247,7 +339,7 @@ export function normalizeState(raw) {
       if (event.type === 'Jäähy' || event.minutes !== undefined) {
         event.minutes = penaltyMinutes(event.minutes);
       }
-      return event;
+      return normalizeGoalieEventFields(event, true);
     });
 
     // Old accidental nested archives are flattened, so every saved match stays accessible.
@@ -446,5 +538,5 @@ export function validateEvent(input, game) {
     delete result.penaltyLabel;
     delete result.penaltyType;
   }
-  return result;
+  return normalizeGoalieEventFields(result);
 }

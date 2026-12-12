@@ -4,7 +4,21 @@ Offline-ottelukirjuri Kiekko-Espoon väreissä. Julkaistu GitHub Pagesiin:
 
 **https://henkkaha.github.io/kiekkokirjuri/**
 
-Versio **0.8.7**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+Versio **0.9.0**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+
+### Päivitys 0.9.0: päivän pistepörssi ja maalivahtitilastot
+
+**Ottelut → Päivän kooste** kokoaa saman päivän nykyisen ja arkistoidut ottelut. Valitse mukaan tulevat pelit ja tarkista jokaisen **Tilastoitava joukkue**; koti/vieras-puoli voi vaihtua otteluiden välillä. Kooste näyttää ottelut, maalit, syötöt, pisteet, jäähyminuutit ja maalivahtien luvut. Keskeneräiset pelit näkyvät sellaisina; voitot, tasapelit ja tappiot lasketaan vain päättyneistä peleistä. Sama ottelutunnus lasketaan kerran. Ottelupäivän voi korjata asetuksista; vanhojen aikaleimojen päivä tulkitaan Helsingin aikavyöhykkeessä.
+
+Pelaajat yhdistetään saman joukkueen, pelinumeron ja sukunimen perusteella. Blue-, Black-, White- ja Yellow-ryhmät pysyvät erillään. Puuttuva nimi, ristiriitaiset nimet tai muuttunut numero eivät johda arvattuun yhdistämiseen: rivit jäävät erillisiksi ja puutteet näytetään. Korjaa tiedot alkuperäisen ottelun kokoonpanoon. Pelaajien käsin yhdistämistä ei ole tässä versiossa.
+
+Uusi maali tallentaa vastustajan maalivahdin tapahtumahetken valinnasta. Myöhempi maalivahdin vaihto vaikuttaa tuleviin kirjauksiin. Päivän torjuntaprosentti lasketaan yhteenlasketuista torjunnoista ja maalivahdille kohdistetuista päästetyistä maaleista; ottelukohtaisia prosentteja ei keskiarvoisteta. Puuttuva kohdistus tai nolla kohdattua laukausta näyttää **—**. Vanhoihin maaleihin ei arvata maalivahtia nykyisestä valinnasta.
+
+Ottelun **Maalivahtitiedot** avautuvat päiväkoosteesta. Kohdistukset voi täydentää tapahtuma kerrallaan tai valita **Kohdista koko ottelu**, jos yksi numeroitu maalivahti pelasi koko pelin. Koko ottelun toiminto korvaa myös aiemmat maalivahtikohdistukset kyseiselle joukkueelle. **Tyhjä maali** ja tuntematon maalivahti ovat eri asioita; tyhjän maalin maalia ei lasketa maalivahdille. Voittolaukauskilpailuksi merkityt tapahtumat jäävät päivän pelaaja-, laukaus- ja maalivahtitilastojen ulkopuolelle. Ottelun tulostaulun nykyinen laskentatapa säilyy.
+
+**Tallenna tekstikooste** kysyy kieleksi suomen, englannin tai ruotsin. Koosteen voi kopioida tai tallentaa tekstitiedostona. Päiväkooste, korjaukset ja tekstivienti toimivat kokonaan offline-tilassa tämän laitteen otteluista. Yksittäisen ottelun nykyinen PNG-kuva ja katselulinkki säilyvät käytössä. Turnauskuva, turnauksen katselulinkki, eri puhelinten otteluiden yhdistäminen ja maalivahtien aikajana ovat jatkokehitystä. [Toteutuksen rajaus ja jatkosuunnitelma](docs/turnauskooste-suunnitelma.md).
+
+Varmennus: **206 automaattista testiä läpäisty** sekä selaimessa kokeillut mobiili- ja offline-käyttöpolut. [Tarkempi testausraportti](docs/testaus-0.9.0.md).
 
 ### Päivitys 0.8.7: iPhonen painalluksen tuntopalaute
 
@@ -19,8 +33,6 @@ WebKit lisäsi kytkimien iPhone-tuntopalautteen iOS 18:aan. Vuoden 2026 muutos e
 Lähteet: [WebKit: Safari 18:n kytkimien tuntopalaute](https://webkit.org/blog/15865/webkit-features-in-safari-18-0/), [WebKit: luotettujen tapahtumien korjaus](https://github.com/WebKit/WebKit/commit/fc1ef83eae10068fe468587d959e868041ddfe03), [ios-hapticsin label-toteutus](https://github.com/tijnjh/ios-haptics), [WebKit: kytkimen vieritysvirhe](https://bugs.webkit.org/show_bug.cgi?id=321591).
 
 Varmennus: **145/145 automaattista testiä** läpäistiin. Selainmittauksessa oikea label-napautus välittyi selaimen luotettuna switch-tapahtumana ja tuotti täsmälleen yhden torjunnan; sama ketju toimi maalin avaamisessa ja tallennuksessa. Toistuvat kirjaukset säilyttivät painikkeiden mitat, paikat ja kytkinten tunnukset. Näppäimistökäyttö, painikkeen sisäinen vetoliike, tallennusvirhe, puuttuvan kytkintapahtuman varatoiminto sekä Androidin ja värinättömän selaimen polut tarkistettiin. Testipalvelin pysäytettiin: sovellus latautui uudelleen ja uusi torjunta tallentui samaa polkua. iPhonen ominaisuudet mallinnettiin testisivun rajapinnoilla Chromessa; fyysisen iPhonen napsahdusta, Safari-kosketusvieritystä tai kotinäyttö-PWA:n tuntumaa ei voitu testata tässä ympäristössä.
-
-Saman päivän turnauskoosteen, pistepörssin ja maalivahtitilastojen [jatkosuunnitelma](docs/turnauskooste-suunnitelma.md) on kirjoitettu. Turnausominaisuutta ei ole vielä toteutettu.
 
 ### Päivitys 0.8.6: näkyvä kopiointivahvistus ja kuvan tallennus
 
@@ -128,6 +140,17 @@ Turva-alueiden toteutus noudattaa [WebKitin ohjetta](https://webkit.org/blog/792
 4. Käynnistä erä. Kello laskee alaspäin. Pysäytä se pelikatkoilla; kellon asetuksista voi korjata jäljellä olevan ajan tai valmistella seuraavan erän.
 5. Kirjaa torjunta suoraan torjuneen joukkueen värillisestä **Torjunta**-painikkeesta. Maalille ja jäähylle valitaan tapahtuma, joukkue ja lisätiedot; maalille voi valita enintään kaksi syöttäjää. Tapahtuma-aika otetaan ensimmäisestä painalluksesta.
 6. **Tilastot → Jaa ottelu** tekee yhden kuvan ja katselulinkin. Valitse kuvan kieli suomeksi, englanniksi tai ruotsiksi. Myös erillinen tekstin ja PNG-kuvan vienti on käytettävissä. **Ottelut** näyttää arkiston ja varmuuskopion viennin/palautuksen; arkistoidusta ottelusta voi tehdä saman jaon.
+7. **Ottelut → Päivän kooste** kokoaa valitsemasi saman päivän pelit. Tarkista jokaisesta oma joukkue, katso pistepörssi ja maalivahtitilastot sekä vie halutessasi tekstikooste valitsemallasi kielellä.
+
+### Päivän kooste ja maalivahtitietojen täydentäminen
+
+Valitse **Ottelut**-välilehdeltä haluamasi päivän kooste. Ota mukaan turnauksen pelit ja valitse kullekin tilastoitava joukkue. Tarkista puuttuvasta päivästä, pelaajatiedosta tai maalivahtikohdistuksesta kertovat ilmoitukset. Päivän kooste käyttää vain tämän laitteen otteluita; varmuuskopion palautus korvaa paikalliset ottelut eikä yhdistä eri toimitsijoiden pelejä.
+
+Jos maalivahdin prosenttina näkyy **—**, avaa ottelurivin **Maalivahtitiedot**. Voit täydentää yksittäisen torjunnan tai päästetyn maalin maalivahdin numeron ja merkitä tyhjän maalin. Jos yksi maalivahti pelasi koko ottelun, anna hänen numeronsa ja valitse **Kohdista koko ottelu**. Toiminto kohdistaa kyseisen joukkueen tavallisen pelin torjunnat ja päästetyt maalit valitulle numerolle; tyhjän maalin maalit ja voittolaukauskilpailun tapahtumat säilyvät erillisinä. Numero 0 käy myös.
+
+Torjuntaprosentti = **100 × torjunnat / (torjunnat + päästetyt maalit)**. Prosentti näytetään vasta riittävillä tiedoilla. Nollan laukauksen peli näyttää **—**. Päivän pelaajarivit yhdistyvät vain saman joukkueen, numeron ja sukunimen perusteella; tarkista puuttuvat nimet ja numeroristiriidat otteluiden kokoonpanoista.
+
+**Tallenna tekstikooste** avaa kielivalinnan joka kerta. Suomen-, englannin- ja ruotsinkieliset koosteet voi kopioida tai tallentaa ilman verkkoyhteyttä.
 
 ### Yksi ottelukuva ja monikielinen katselulinkki
 
@@ -155,7 +178,7 @@ Paina ottelunäkymässä torjuneen joukkueen värillistä **Torjunta**-painikett
 
 Maalivahdin numero voidaan antaa ennen peliä **Uusi ottelu**-lomakkeessa tai **Ottelun asetuksissa**. Sen voi valita tai vaihtaa myös ottelunäkymän **Maalivahdit**-painikkeesta tai **Pelaajat**-välilehdellä. Kummallakin joukkueella on oma valinta. Jos numero puuttuu, torjunta kirjataan joukkueelle ilman pelaajanumeroa.
 
-Maalivahdin vaihto koskee seuraavia torjuntoja. Aikaisemmin ilman numeroa kirjatut tapahtumat eivät siirry automaattisesti myöhemmin valitulle maalivahdille; niitä voi korjata tapahtumarivin kynästä. Viimeisimmän torjunnan voi perua **Kumoa**-painikkeella. Uusi ottelu aloitetaan omilla kokoonpanoilla, väreillä ja maalivahtivalinnoilla.
+Maalivahdin vaihto koskee tuleviin torjuntoihin ja maaleihin tallennettavaa maalivahtitietoa. Aikaisemmin ilman numeroa kirjatut tapahtumat eivät siirry automaattisesti myöhemmin valitulle maalivahdille; niitä voi korjata tapahtumarivin kynästä tai päiväkoosteen maalivahtitiedoista. Viimeisimmän torjunnan voi perua **Kumoa**-painikkeella. Uusi ottelu aloitetaan omilla kokoonpanoilla, väreillä ja maalivahtivalinnoilla.
 
 ### Laukaukset ja torjunnat
 
@@ -223,6 +246,8 @@ Avaa `/kiekkokirjuri/` localhost-osoitteessa. Service worker toimii localhostiss
 | `index.html`, `styles.css` | Rakenne, responsiivinen ulkoasu ja saavutettavat kontrollit |
 | `app.js` | Kirjausnäkymät, lomakkeet, paikallinen tallennus ja viennit |
 | `model.js` | Ajanlaskenta, tilastot, validointi ja vanhojen tietojen siirto |
+| `tournament.js` | Päiväryhmät, joukkue- ja pelaajatunnistus sekä päivän tilastojen laskenta |
+| `tournament-view.js`, `tournament.css`, `tournament-messages.js` | Päiväkoosteen näkymä, tekstit ja monikielinen tekstivienti |
 | `i18n.js`, `*-messages.js` | Kielivalinta ja paikalliset suomi–englanti–ruotsi-käännökset |
 | `reports.js` | Täydellinen tekstiraportti ja paikallisesti luotu PNG-kooste |
 | `shared-link.js` | Sallitun otteludatan pakkaus katselulinkkiin ja linkin rajattu validointi |

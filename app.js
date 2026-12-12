@@ -1,19 +1,22 @@
 import { VERSION, createGame, normalizeState, elapsed, elapsedPrecise, formatTime, score, teamStats,
   playerStats, periodStats, archiveAndNew, openArchive, validateEvent,
-  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.7';
-import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.7';
-import { textReport, createPoster } from './reports.js?v=0.8.7';
-import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.7';
-import { renderHelp } from './help.js?v=0.8.7';
+  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, goalieForGoal, setMatchGoalie, setEventGoalie, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.9.0';
+import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.9.0';
+import { textReport, createPoster } from './reports.js?v=0.9.0';
+import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.9.0';
+import { renderHelp } from './help.js?v=0.9.0';
 import { FEEDBACK_STORAGE_KEY, FEEDBACK_KINDS, getFeedbackKinds, FEEDBACK_LIMITS, createFeedbackDraft,
-  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.7';
+  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.9.0';
 
-import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.7';
-import { uiText as tr } from './ui-messages.js?v=0.8.7';
-import { domainText } from './domain-messages.js?v=0.8.7';
-import { confirmEventSaved } from './haptics.js?v=0.8.7';
-import { createTapHaptics } from './tap-haptics.js?v=0.8.7';
-import { saveOrPreviewImage, openImagePreview } from './image-export.js?v=0.8.7';
+import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.9.0';
+import { uiText as tr } from './ui-messages.js?v=0.9.0';
+import { domainText } from './domain-messages.js?v=0.9.0';
+import { confirmEventSaved } from './haptics.js?v=0.9.0';
+import { createTapHaptics } from './tap-haptics.js?v=0.9.0';
+import { saveOrPreviewImage, openImagePreview } from './image-export.js?v=0.9.0';
+
+import { matchDay, dayGroups, suggestedSide, tournamentStats } from './tournament.js?v=0.9.0';
+import { renderDayCards, renderDaySummary, tournamentTextReport } from './tournament-view.js?v=0.9.0';
 
 let savedLanguage = null;
 try { savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* Language remains usable in memory. */ }
@@ -76,6 +79,13 @@ try {
   }
 } catch { startupError = tr("Selaimen tallennustila ei ole käytettävissä."); }
 let view = ['ottelu','pelaajat','tilastot','ottelut'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ottelu';
+let summaryDay = /^#paiva\/(\d{4}-\d{2}-\d{2}|puuttuu)$/.test(location.hash) ? location.hash.split('/')[1].replace('puuttuu','') : '';
+if(location.hash.startsWith('#paiva/')) view='paiva';
+const daySelections = new Map();
+const daySides = new Map();
+let dayGoalieRequest = null;
+let dayReport = null;
+let dayReturn = null;
 let rosterTeam = 'home';
 let statsTeam = 'home';
 let pending = null;
@@ -164,8 +174,9 @@ function jerseyName(n, team, game=state) {
   return `#${n}${player?.name ? ' ' + player.name : ''}`;
 }
 function dateLabel(game, long=false) {
-  if (!game.date || Number.isNaN(new Date(game.date).getTime())) return tr("Ottelupäivä puuttuu");
-  return new Intl.DateTimeFormat(getLocale(), { day:'numeric', month:long?'long':'numeric', year:'numeric' }).format(new Date(game.date));
+  const day=matchDay(game);
+  if (!day) return tr("Ottelupäivä puuttuu");
+  return new Intl.DateTimeFormat(getLocale(), { timeZone:'Europe/Helsinki', day:'numeric', month:long?'long':'numeric', year:'numeric' }).format(new Date(day+'T12:00:00Z'));
 }
 function empty(iconName, title, description) {
   return `<div class="empty-state"><div class="empty-illustration">${icon(iconName)}</div><h3>${escapeHTML(title)}</h3><p>${escapeHTML(description)}</p></div>`;
@@ -214,8 +225,9 @@ function render() {
   const pagePosition=keepLive ? {left:window.scrollX,top:window.scrollY} : null;
   const eventScroll=keepLive ? main.querySelector('.event-panel-body')?.scrollTop : null;
   renderChrome();
-  const views = { ottelu:renderLive, pelaajat:renderRoster, tilastot:renderStats, ottelut:renderArchives };
-  const markup=`<div${view==='ottelu'?' class="live-screen"':''}>${views[view]()}</div>`;
+  const views = { ottelu:renderLive, pelaajat:renderRoster, tilastot:renderStats, ottelut:renderArchives, paiva:renderTournament };
+  const returnLink=dayReturn!==null&&['pelaajat','tilastot'].includes(view)?`<button class="button day-return" data-action="day-return">${icon('archive')}${tr("Takaisin päivän koosteeseen")}</button>`:'';
+  const markup=`<div${view==='ottelu'?' class="live-screen"':''}>${returnLink}${views[view]()}</div>`;
   if (keepLive) {
     const template=document.createElement('template');
     template.innerHTML=markup;
@@ -227,7 +239,7 @@ function render() {
   main.dataset.view=view;
   main.dataset.gameId=state.id;
   $('navigation').innerHTML = [['ottelu','rink',tr("Ottelu")],['pelaajat','people',tr("Pelaajat")],['tilastot','chart',tr("Tilastot")],['ottelut','archive',tr("Ottelut")]].map(([id,i,label]) =>
-    `<a class="nav-item${view===id?' active':''}" href="#${id}" ${view===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span></a>`).join('');
+    `<a class="nav-item${(view===id||view==='paiva'&&id==='ottelut')?' active':''}" href="#${id}" ${(view===id||view==='paiva'&&id==='ottelut')?'aria-current="page"':''}>${icon(i)}<span>${label}</span></a>`).join('');
 }
 function displayTeam(game, team) { return game[team] === 'Vastustaja' ? tr('Vastustaja') : game[team]; }
 function renderChrome() {
@@ -404,8 +416,192 @@ function archiveCard(game,current=false) {
   return `<button class="archive-card${current?' current':''}" data-action="${current?'go-live':'archive-detail'}" ${current?'':`data-id="${escapeHTML(game.id)}"`}><div class="archive-symbol">${icon(current?'rink':'archive')}</div><div class="archive-main"><h3>${escapeHTML(displayTeam(game,'home'))} – ${escapeHTML(displayTeam(game,'away'))}</h3><p>${current?tr('Nykyinen ottelu')+' · ':''}${dateLabel(game)} · ${tr('{count} tapahtumaa',{count:game.events.length})}</p></div><strong class="archive-score">${goals.home}–${goals.away}</strong>${icon('arrow')}</button>`;
 }
 function renderArchives() {
-  return `${heading(tr("Ottelut"),tr("Pelit vaihtuvat. Muistot säilyvät."),newButton())}<div class="two-column"><section><div class="section-heading"><h2>${tr("Nykyinen ottelu")}</h2></div>${archiveCard(state,true)}<div class="section-heading" style="margin-top:27px"><h2>${tr("Otteluarkisto")}</h2><span class="count-badge">${state.archive.length}</span></div><div class="archive-list">${state.archive.length?state.archive.slice().reverse().map(g=>archiveCard(g)).join(''):`<div class="panel">${empty('archive',tr("Ensimmäinen peli odottaa vielä."),tr("Kun aloitat uuden ottelun, nykyinen siirtyy tänne automaattisesti."))}</div>`}</div></section>
+  return `${heading(tr("Ottelut"),tr("Pelit vaihtuvat. Muistot säilyvät."),newButton())}${renderDayCards(dayGroups(state),{language:getLanguage(),escapeHTML})}<div class="two-column"><section><div class="section-heading"><h2>${tr("Nykyinen ottelu")}</h2></div>${archiveCard(state,true)}<div class="section-heading" style="margin-top:27px"><h2>${tr("Otteluarkisto")}</h2><span class="count-badge">${state.archive.length}</span></div><div class="archive-list">${state.archive.length?state.archive.slice().reverse().map(g=>archiveCard(g)).join(''):`<div class="panel">${empty('archive',tr("Ensimmäinen peli odottaa vielä."),tr("Kun aloitat uuden ottelun, nykyinen siirtyy tänne automaattisesti."))}</div>`}</div></section>
     <section class="panel content-panel"><div class="section-heading"><h2>${tr("Ota pelit talteen")}</h2>${icon('lock')}</div><p class="roster-info">${tr("Ottelut tallentuvat tämän laitteen selaimeen. Varmuuskopiolla voit siirtää kaikki ottelut toiseen laitteeseen tai palauttaa ne myöhemmin.")}</p><div class="stack"><button class="button primary wide" data-action="backup">${icon('download')}${tr("Vie kaikkien ottelujen varmuuskopio")}</button><button class="button wide" data-action="restore">${icon('upload')}${tr("Palauta varmuuskopio")}</button><p class="field-note">${tr("Selaimen sivustotietojen poistaminen poistaa myös paikalliset ottelut. Tallennetut varmuuskopiot säilyvät erillisinä tiedostoina.")}</p></div></section></div>`;
+}
+
+function applyMatchDay(game,value) {
+  const day=String(value||'');
+  if(!day||matchDay({matchDay:day})!==day)throw new Error(tr("Valitse kelvollinen ottelupäivä."));
+  game.matchDay=day;
+  game.date=day+'T12:00:00.000Z';
+}
+function currentDaySummary() {
+  const games=dayGroups(state).find(group=>group.day===summaryDay)?.games||[];
+  if(!daySelections.has(summaryDay))daySelections.set(summaryDay,Object.create(null));
+  if(!daySides.has(summaryDay))daySides.set(summaryDay,Object.create(null));
+  const selection=daySelections.get(summaryDay),sides=daySides.get(summaryDay);
+  for(const game of games)if(!Object.hasOwn(selection,game.id)) {
+    selection[game.id]=suggestedSide(game);
+    sides[game.id]=selection[game.id];
+  }
+  const stats=tournamentStats(games.filter(game=>['home','away'].includes(selection[game.id])).map(game=>({game,side:selection[game.id]})));
+  return {day:summaryDay,games,selection,stats};
+}
+function renderTournament() {
+  return renderDaySummary({...currentDaySummary(),language:getLanguage(),escapeHTML});
+}
+function openDay(day) {
+  summaryDay=day;
+  view='paiva';
+  const hash='#paiva/'+(day||'puuttuu');
+  if(location.hash!==hash)history.replaceState(null,'',hash);
+  render();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function changeDaySelection(field) {
+  const {games,selection}=currentDaySummary();
+  const id=field.dataset.dayGame||field.dataset.daySide;
+  const game=games.find(game=>game.id===id);
+  if(!game)return;
+  const sides=daySides.get(summaryDay);
+  if(field.dataset.daySide!==undefined) {
+    selection[id]=['home','away'].includes(field.value)?field.value:null;
+    if(selection[id])sides[id]=selection[id];
+  } else {
+    const side=sides[id]||suggestedSide(game);
+    selection[id]=field.checked?side:null;
+    if(field.checked&&!side) {
+      field.checked=false;
+      [...$('main').querySelectorAll('[data-day-side]')].find(item=>item.dataset.daySide===id)?.focus();
+      notify(tr("Valitse ensin tämän ottelun oma joukkue."));
+      return;
+    }
+  }
+  const position={left:window.scrollX,top:window.scrollY};
+  const attribute=field.dataset.daySide!==undefined?'data-day-side':'data-day-game';
+  render();
+  [...$('main').querySelectorAll(`[${attribute}]`)].find(item=>item.getAttribute(attribute)===id)?.focus({preventScroll:true});
+  window.scrollTo({...position,behavior:'instant'});
+}
+function storedMatch(id) { return state.id===id?state:state.archive.find(game=>game.id===id); }
+function saveCorrectedMatch(game) {
+  let next;
+  if(game.id===state.id)next={...game,archive:state.archive};
+  else {
+    next=clone(state);
+    const index=next.archive.findIndex(item=>item.id===game.id);
+    if(index<0)throw new Error(tr("Ottelua ei löytynyt. Avaa päivän kooste uudelleen."));
+    next.archive[index]=game;
+  }
+  return persist(next);
+}
+function openDayMatch(id) {
+  const game=storedMatch(id);
+  if(!game)return;
+  dayReturn=summaryDay;
+  if(id!==state.id) {
+    if(!persist(openArchive(state,id)))return;
+    releaseWakeLock();
+  }
+  closeSheet();
+  rosterTeam=currentDaySummary().selection[id]||suggestedSide(game)||'home';
+  navigate('pelaajat');
+  render();
+  notify(tr("Korjaa nimet Pelaajat-välilehdellä ja päivämäärä ottelun asetuksissa."));
+}
+function showDayGoalies(id) {
+  const game=storedMatch(id),side=currentDaySummary().selection[id];
+  if(!game)return;
+  if(!['home','away'].includes(side))return notify(tr("Valitse ensin tämän ottelun oma joukkue."));
+  const events=game.events.filter(event=>event.phase!=='shootout'&&((event.type==='Torjunta'&&event.team===side)||(event.type==='Maali'&&event.team!==side)));
+  dayGoalieRequest={id,side,eventIds:events.map(event=>event.id)};
+  const roster=game.roster.filter(player=>player.team===side);
+  const options=roster.map(player=>`<option value="${escapeHTML(player.n)}">${escapeHTML(jerseyName(player.n,side,game))}</option>`).join('');
+  const rows=events.map((event,index)=>{
+    const goal=event.type==='Maali',attribution=event.concededGoalie||{status:'unknown'};
+    const known=goal?attribution.status==='known':Boolean(event.n!==''&&event.n!==undefined);
+    const number=goal?(known?attribution.number:''):event.n||'';
+    return `<div class="day-goalie-event"><strong>${escapeHTML(tr('{period}. erä · {time}',{period:event.period,time:formatTime(event.time)}))} · ${goal?tr("Päästetty maali"):domainText("Torjunta")}</strong><div class="form-grid">${goal?`<label class="field">${tr("Maalivahdin tieto")}<select name="status-${index}" data-history-goalie-status><option value="unknown" ${attribution.status==='unknown'?'selected':''}>${tr("Ei tiedossa")}</option><option value="known" ${known?'selected':''}>${tr("Maalivahdin numero")}</option><option value="empty-net" ${attribution.status==='empty-net'?'selected':''}>${tr("Tyhjä maali")}</option></select></label>`:''}<label class="field">${tr("Maalivahdin numero")}<input name="keeper-${index}" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" list="history-keepers" value="${escapeHTML(number)}" ${goal&&!known?'disabled':''} placeholder="0–99"></label></div></div>`;
+  }).join('');
+  openSheet(tr("Maalivahtitiedot"),`${displayTeam(game,side)} · ${dateLabel(game)}`,
+    `<datalist id="history-keepers">${options}</datalist><p class="field-note">${tr("Täydennä maalivahti tapahtumiin. Tyhjään maaliin mennyt maali ei kuulu maalivahdin tilastoon.")}</p><details class="helper-box"><summary>${tr("Sama maalivahti koko ottelun?")}</summary><p class="field-note">${tr("Koko ottelun kohdistus korvaa tämän joukkueen torjuntojen ja päästettyjen maalien maalivahtivalinnat. Tyhjät maalit ja voittomaalikilpailu säilyvät ennallaan.")}</p><div class="manual-entry"><label class="field" for="history-keeper-all">${tr("Maalivahdin numero")}<input id="history-keeper-all" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" list="history-keepers" placeholder="0–99"></label><button class="button" type="button" data-action="day-goalie-all">${tr("Kohdista koko ottelu")}</button></div></details><div class="day-goalie-events">${rows||`<p class="field-note">${tr("Tälle joukkueelle ei ole vielä torjuntoja tai päästettyjä maaleja.")}</p>`}</div>`,
+    `<button class="button quiet" type="button" data-action="close-sheet">${tr("Peruuta")}</button><button class="button primary" type="submit">${tr("Tallenna muutokset")}</button>`,'day-goalie-form');
+}
+function saveDayGoalies(form) {
+  if(!dayGoalieRequest)return;
+  const {id,side,eventIds}=dayGoalieRequest;
+  const original=storedMatch(id);
+  if(!original)throw new Error(tr("Ottelua ei löytynyt. Avaa päivän kooste uudelleen."));
+  let game=clone(original);
+  const data=new FormData(form);
+  eventIds.forEach((id,index)=>{
+    const event=game.events.find(item=>item.id===id);
+    if(!event)return;
+    const number=normalizeNumber(String(data.get(`keeper-${index}`)||''));
+    if(event.type==='Torjunta') {
+      if(event.n!==number)game=setEventGoalie(game,id,number);
+    } else {
+      const status=String(data.get(`status-${index}`));
+      const before=event.concededGoalie||{status:'unknown'};
+      if(before.status!==status||(status==='known'&&before.number!==number))game=setEventGoalie(game,id,status==='known'?{status,number}:{status});
+    }
+    if(number!==''&&!game.roster.some(player=>player.team===side&&player.n===number))game.roster.push({team:side,n:number,name:''});
+  });
+  if(!saveCorrectedMatch(game))return formError(tr("Maalivahtitietoja ei voitu tallentaa."));
+  closeSheet();render();notify(tr("Maalivahtitiedot tallennettu. Päivän tilastot on laskettu uudelleen."));
+}
+function assignWholeMatchGoalie() {
+  if(!dayGoalieRequest)return;
+  const request={...dayGoalieRequest},number=normalizeNumber($('history-keeper-all').value);
+  if(number==='')return formError(tr("Valitse numero väliltä 0–99 tai jatka ilman numeroa."));
+  askConfirm(tr("Kohdistetaanko koko ottelu maalivahdille #{number}?",{number}),tr("Vahvista vain, jos tämä maalivahti pelasi koko ottelun. Aiemmat maalivahtivalinnat korvataan; tyhjät maalit säilyvät erillisinä."),()=>{
+    const game=storedMatch(request.id);
+    if(!game)throw new Error(tr("Ottelua ei löytynyt. Avaa päivän kooste uudelleen."));
+    if(!saveCorrectedMatch(setMatchGoalie(game,request.side,number)))return formError(tr("Maalivahtitietoja ei voitu tallentaa."));
+    closeSheet();render();notify(tr("Maalivahtitiedot tallennettu. Päivän tilastot on laskettu uudelleen."));
+  },tr("Kohdista koko ottelu"));
+}
+function showDayReport(request,language) {
+  const body=tournamentTextReport({day:request.day,stats:request.stats,language});
+  dayReport={day:request.day,language,body};
+  openSheet(tr("Päivän kooste"),tr('Koosteen kieli: {language}',{language:LANGUAGES.find(item=>item.code===language)?.name||''}),
+    `<textarea class="report-text" id="report-text" readonly lang="${language}" aria-label="${tr("Päivän tekstikooste")}">${escapeHTML(body)}</textarea><p id="day-copy-status" role="status" class="field-note"></p>`,
+    `<button class="button" type="button" data-action="day-download-report">${icon('download')}${tr("Lataa .txt")}</button><button class="button primary" type="button" data-action="day-copy-report">${icon('text')}${tr("Kopioi teksti")}</button>`);
+}
+async function copyDayReport(button) {
+  if(!dayReport)return;
+  const report=dayReport;
+  button.disabled=true;
+  button.textContent=tr("Kopioidaan…");
+  try {
+    await navigator.clipboard.writeText(report.body);
+    if(dayReport!==report)return;
+    button.textContent=tr("Kopioitu");
+    $('day-copy-status').textContent=tr("Päivän kooste kopioitu leikepöydälle.");
+  } catch {
+    if(dayReport!==report)return;
+    button.textContent=tr("Kopioi teksti");
+    $('report-text').select();
+    formError(tr("Valitse ja kopioi teksti käsin. Selain ei sallinut automaattista kopiointia."));
+  } finally { if(dayReport===report)button.disabled=false; }
+}
+function goalAttributionFields(event) {
+  const value=event.concededGoalie||{status:'unknown'},known=value.status==='known';
+  const opposite=event.team==='home'?'away':'home';
+  const label=known?jerseyName(value.number,opposite):tr(value.status==='empty-net'?"Tyhjä maali":"Ei tiedossa");
+  return `<details class="sheet-section goal-attribution"><summary>${tr("Vastustajan maalivahti")}: <strong id="event-goalie-summary">${escapeHTML(label)}</strong></summary><p class="field-note">${tr("Maalivahti otetaan talteen Maali-painalluksesta. Tarkista valinta, jos kirjaat tilanteen jälkikäteen.")}</p><div class="form-grid"><label class="field" for="event-goalie-status">${tr("Maalivahdin tieto")}<select id="event-goalie-status"><option value="unknown" ${value.status==='unknown'?'selected':''}>${tr("Ei tiedossa")}</option><option value="known" ${known?'selected':''}>${tr("Maalivahdin numero")}</option><option value="empty-net" ${value.status==='empty-net'?'selected':''}>${tr("Tyhjä maali")}</option></select></label><label class="field" for="event-goalie-number">${tr("Maalivahdin numero")}<input id="event-goalie-number" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" list="event-goalies" value="${known?escapeHTML(value.number):''}" ${known?'':'disabled'} placeholder="0–99"></label></div><datalist id="event-goalies">${state.roster.filter(player=>player.team===opposite).map(player=>`<option value="${player.n}">${escapeHTML(player.name)}</option>`).join('')}</datalist></details><p id="goalie-time-note" class="field-note" ${event._goalieTimeChanged?'':'hidden'}>${tr("Aika muuttui. Tarkista tapahtumahetken vastustajan maalivahti ennen tallennusta.")}</p>`;
+}
+function readGoalAttribution() {
+  const status=$('event-goalie-status')?.value||'unknown';
+  const result={...(pending?.concededGoalie||{}),status};
+  delete result.number;
+  if(status==='known')result.number=normalizeNumber($('event-goalie-number').value);
+  return result;
+}
+function refreshGoalieSummary() {
+  const value=pending?.concededGoalie;
+  if(!value||!$('event-goalie-summary'))return;
+  $('event-goalie-summary').textContent=value.status==='known'?(jerseyName(value.number,pending.team==='home'?'away':'home')||tr("Maalivahdin numero")):tr(value.status==='empty-net'?"Tyhjä maali":"Ei tiedossa");
+}
+function clearChangedTimeGoalie() {
+  if(pending?.type!=='Maali')return;
+  pending.concededGoalie={status:'unknown'};
+  pending._goalieTimeChanged=true;
+  if($('event-goalie-status'))$('event-goalie-status').value='unknown';
+  if($('event-goalie-number')){$('event-goalie-number').value='';$('event-goalie-number').disabled=true;}
+  if($('event-goalie-summary'))$('event-goalie-summary').textContent=tr("Ei tiedossa");
+  if($('goalie-time-note'))$('goalie-time-note').hidden=false;
 }
 
 function openSheet(title, subtitle, body, footer='', formId='', preservePosition=false) {
@@ -428,6 +624,8 @@ function closeSheet() {
   editingPlayer = null;
   confirmAction = null;
   exportRequest = null;
+  dayGoalieRequest = null;
+  dayReport = null;
   sharedMatchURL = null;
   if (posterURL) { URL.revokeObjectURL(posterURL); posterURL=null; }
   posterBlob = null;
@@ -464,6 +662,12 @@ function beginEvent(type, existing=null) {
   pending.assists ||= [];
   pending._editing = Boolean(existing);
   pending._gameId = state.id;
+  if(type==='Maali') {
+    pending._originalTeam=existing?.team;
+    pending._originalGoalie=clone(existing?.concededGoalie||{status:'unknown'});
+    pending._goalieSnapshot={home:goalieForGoal(state,'home'),away:goalieForGoal(state,'away')};
+    pending.concededGoalie=clone(existing?.concededGoalie||{status:'unknown'});
+  }
   if (existing?.type==='Jäähy' && !existing.penaltyType) pending.penaltyType='custom';
   drawEvent();
 }
@@ -489,10 +693,12 @@ function drawEvent(preservePosition=false) {
     const assistRoster = [...roster,...p.assists.filter(n=>!roster.some(player=>player.n===n)).map(n=>({n,name:''}))].filter(player=>player.n!==p.n);
     body += `<div class="sheet-section"><div class="field-heading">${tr("Syöttäjät")}<span>${p.assists.length} / 2</span></div>${assistRoster.length?`<div class="number-grid">${assistRoster.map(player=>`<button class="number-chip assist ${p.assists.includes(player.n)?'selected':''}" type="button" data-action="pick-assist" data-number="${player.n}" aria-pressed="${p.assists.includes(player.n)}" aria-label="${escapeHTML(tr('Syöttäjä {player}',{player:jerseyName(player.n,p.team)||'#'+player.n}))}"><b>${player.n}</b><small>${escapeHTML(player.name||tr("Numero"))}</small></button>`).join('')}</div>`:''}<div class="manual-entry"><label class="field" for="manual-assist"><span class="sr-only">${tr("Syöttäjän numero")}</span><input id="manual-assist" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="${tr("Syöttäjän numero")}" value="${escapeHTML(p._manualAssist||'')}" autocomplete="off"></label><button type="button" class="button" data-action="manual-assist">${tr("Valitse")}</button></div><p class="assist-help">${p.assists.length?escapeHTML(tr('Valittu: {players}',{players:p.assists.map(n=>jerseyName(n,p.team)||'#'+n).join(', ')})):tr("Jätä tyhjäksi, jos maali syntyi ilman syöttöä.")}</p></div>`;
   }
+  if(p.type==='Maali') body+=goalAttributionFields(p);
   if(p.type==='Jäähy') {
     const reasons = p.reason && !penaltyReasons.includes(p.reason) ? [p.reason,...penaltyReasons] : penaltyReasons;
     body += `<div class="sheet-section stack"><label class="field" for="penalty-reason">${tr("Jäähyn syy")}<select id="penalty-reason" data-pending="reason"><option value="">${tr("Valitse rike")}</option>${reasons.map(reason=>`<option value="${escapeHTML(reason)}" ${reason===p.reason?'selected':''}>${escapeHTML(domainText(reason))}</option>`).join('')}</select></label><label class="field" for="penalty-type">${tr("Rangaistus")}<select id="penalty-type" data-pending="penaltyType">${penaltyTypes.map(t=>`<option value="${t.id}" ${p.penaltyType===t.id?'selected':''}>${escapeHTML(domainText(t.label))}</option>`).join('')}</select></label>${p.penaltyType==='custom'?`<div class="form-grid"><label class="field" for="penalty-minutes">${tr("Minuutit")}<input id="penalty-minutes" type="number" inputmode="numeric" min="0" max="1000" value="${Number(p.minutes)||0}" data-pending="minutes"></label><label class="field" for="penalty-label">${tr("Rangaistuksen nimi")}<input id="penalty-label" maxlength="100" value="${escapeHTML(p.penaltyLabel||'')}" data-pending="penaltyLabel"></label></div>`:''}<label class="field" for="penalty-detail">${tr("Tarkennus")} <small>${tr("Valinnainen")}</small><input id="penalty-detail" maxlength="240" placeholder="${tr("Esim. jäähyn kärsivä pelaaja")}" value="${escapeHTML(p.detail||'')}" data-pending="detail"></label></div>`;
   }
+  if(['Maali','Torjunta'].includes(p.type)) body+=`<details class="sheet-section"><summary class="small muted">${tr("Pelitilanne")}</summary><label class="field" for="event-phase">${tr("Pelitilanne")}<select id="event-phase" data-pending="phase"><option value="regular" ${p.phase!=='shootout'?'selected':''}>${tr("Peliaika")}</option><option value="shootout" ${p.phase==='shootout'?'selected':''}>${tr("Voittomaalikilpailu")}</option></select></label><p class="field-note">${tr("Voittomaalikilpailun kirjaukset eivät kerrytä päivän henkilökohtaisia tilastoja.")}</p></details>`;
   body += `<details class="sheet-section" style="margin-top:22px"><summary class="small muted" style="cursor:pointer;padding:8px 0">${tr("Korjaa tapahtuma-aikaa")}</summary><div class="form-grid" style="margin-top:12px"><label class="field" for="event-period">${tr("Erä")}<input id="event-period" type="number" inputmode="numeric" min="1" max="1000" value="${p.period}" data-pending="period"></label><label class="field" for="event-time">${tr("Kulunut eräaika")}<input id="event-time" inputmode="numeric" value="${formatTime(p.time)}" placeholder="mm:ss" data-pending="time"></label></div><p class="event-time-note">${tr("Aikaleima otetaan tapahtumapainikkeen painalluksesta. Tässä näkyy kulunut eräaika; tulostaulun kello laskee alaspäin.")}</p></details>`;
   openSheet(p._editing?tr('Muokkaa: {event}',{event:domainText(p.type)}):domainText(p.type),subtitle,body,`${p._editing?`<button type="button" class="button danger" data-action="delete-event" data-id="${escapeHTML(p.id)}" aria-label="${tr("Poista tapahtuma")}">${icon('trash')}</button>`:`<button type="button" class="button quiet" data-action="close-sheet">${tr("Peruuta")}</button>`}<button type="submit" class="button primary" id="save-event" ${['Maali','Torjunta'].includes(p.type)?'data-haptic-button':''}>${icon('check')}${p._editing?tr("Tallenna muutokset"):tr('Tallenna {event}',{event:domainText(p.type).toLocaleLowerCase(getLocale())})}${['Maali','Torjunta'].includes(p.type)?tapHaptics.markup('event-save'):''}</button>`,'event-form',preservePosition);
 }
@@ -513,6 +719,7 @@ function drawSaveChoices(subtitle) {
 function selectEventTeam(team) {
   if(!pending||!['home','away'].includes(team)) return;
   pending.team=team;
+  if(pending.type==='Maali') pending.concededGoalie=clone(pending._goalieTimeChanged?{status:'unknown'}:pending._editing?(team===pending._originalTeam?pending._originalGoalie:{status:'unknown'}):pending._goalieSnapshot[team]);
   if(pending.type==='Torjunta'&&!pending._editing) {
     commitQuickSave(pending);
   } else drawEvent();
@@ -602,6 +809,8 @@ function submitEvent() {
   }
   input.time = parseTime($('event-time').value);
   input.period = Number($('event-period').value);
+  if(input.type==='Maali') input.concededGoalie=readGoalAttribution();
+  if($('event-phase')) input.phase=$('event-phase').value;
   if($('penalty-minutes')) input.minutes=Number($('penalty-minutes').value);
   for(const key of Object.keys(input))if(key.startsWith('_'))delete input[key];
   const event = validateEvent(input,state);
@@ -732,8 +941,7 @@ function showNewGame() {
   wireRosterForm();
 }
 function localDate() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  return matchDay({date:new Date().toISOString()});
 }
 function submitNewGame(form) {
   const data = new FormData(form);
@@ -744,7 +952,7 @@ function submitNewGame(form) {
   next.home = String(data.get('home')).trim() || 'Kiekko-Espoo';
   next.away = String(data.get('away')).trim() || 'Vastustaja';
   next.periodLength = minutes*60;
-  next.date = new Date(String(data.get('date'))+'T12:00:00').toISOString();
+  applyMatchDay(next,data.get('date'));
   next.configured = true;
   const presetId=String(data.get('preset')||'');
   if(presetId){const preset=form.rosterSnapshot?.teams.find(t=>t.id===presetId);const side=String(data.get('presetSide'));if(!preset||!['home','away'].includes(side))throw new Error(tr("Valitse kokoonpano uudelleen."));next.roster=presetPlayers(preset).map(([n,name])=>({n:String(n),name,team:side}));next.rosterPreset={event:form.rosterSnapshot.event,updated:form.rosterSnapshot.updated,id:preset.id,side,...(preset.goalkeeper?{goalkeeper:clone(preset.goalkeeper)}:{}),...(preset.goalkeepers?{goalkeepers:clone(preset.goalkeepers)}:{})};}
@@ -766,13 +974,14 @@ function submitNewGame(form) {
 }
 function showMatchSettings(startAfter=false) {
   const canChangeLength = !state.events.length && !elapsed(state) && state.start===null && state.period===1;
-  openSheet(startAfter?tr("Valmiina aloitukseen?"):tr("Ottelun asetukset"),startAfter?tr("Valitse erän pituus ennen kellon käynnistämistä."):tr("Joukkueet ja peliaika."),`<div class="stack">${teamSetupFields('settings',state)}<label class="field" for="settings-length">${tr("Erän pituus, min")}<input id="settings-length" name="length" type="number" inputmode="numeric" min="1" max="60" value="${state.periodLength/60}" ${canChangeLength?'required':'disabled'}>${canChangeLength?'':`<small>${tr("Erän pituus on lukittu tämän ottelun alkamisen jälkeen.")}</small>`}</label><input name="startAfter" type="hidden" value="${startAfter?'yes':'no'}">${startAfter?'':`<div class="form-grid"><button class="button" type="button" data-action="edit-clock">${icon('clock')}${tr("Korjaa kelloa")}</button><button class="button" type="button" data-action="next-period">${tr("Seuraava erä")}${icon('arrow')}</button></div><button class="text-button" type="button" data-action="${state.finished?'reopen-game':'finish-game'}">${state.finished?tr("Jatka ottelua"):tr("Merkitse ottelu päättyneeksi")}</button>`}</div>`,
+  openSheet(startAfter?tr("Valmiina aloitukseen?"):tr("Ottelun asetukset"),startAfter?tr("Valitse erän pituus ennen kellon käynnistämistä."):tr("Joukkueet ja peliaika."),`<div class="stack">${teamSetupFields('settings',state)}<label class="field" for="settings-date">${tr("Ottelupäivä")}<input id="settings-date" name="date" type="date" value="${escapeHTML(matchDay(state))}" required></label><label class="field" for="settings-length">${tr("Erän pituus, min")}<input id="settings-length" name="length" type="number" inputmode="numeric" min="1" max="60" value="${state.periodLength/60}" ${canChangeLength?'required':'disabled'}>${canChangeLength?'':`<small>${tr("Erän pituus on lukittu tämän ottelun alkamisen jälkeen.")}</small>`}</label><input name="startAfter" type="hidden" value="${startAfter?'yes':'no'}">${startAfter?'':`<div class="form-grid"><button class="button" type="button" data-action="edit-clock">${icon('clock')}${tr("Korjaa kelloa")}</button><button class="button" type="button" data-action="next-period">${tr("Seuraava erä")}${icon('arrow')}</button></div><button class="text-button" type="button" data-action="${state.finished?'reopen-game':'finish-game'}">${state.finished?tr("Jatka ottelua"):tr("Merkitse ottelu päättyneeksi")}</button>`}</div>`,
     `<button type="button" class="button quiet" data-action="close-sheet">${tr("Peruuta")}</button><button type="submit" class="button primary">${startAfter?icon('play')+tr("Aloita 1. erä"):tr("Tallenna asetukset")}</button>`,'settings-form');
   wireTeamSetup($('settings-form'));
 }
 function submitSettings(form) {
   const data = new FormData(form);
   const next = applyTeamSetup(clone(state),data);
+  applyMatchDay(next,data.get('date'));
   next.home = String(data.get('home')).trim() || 'Kiekko-Espoo';
   next.away = String(data.get('away')).trim() || 'Vastustaja';
   if(data.has('length')) {
@@ -783,6 +992,7 @@ function submitSettings(form) {
   next.configured=true;
   if(data.get('startAfter')==='yes') { next.start=Date.now(); next.finished=false; }
   if(!persist(next)) return formError(tr("Asetuksia ei voitu tallentaa."));
+  if(dayReturn!==null)dayReturn=matchDay(next);
   closeSheet(); render();
   if(next.start!==null) requestWakeLock();
   notify(data.get('startAfter')==='yes'?tr("Erä käynnissä."):tr("Ottelun asetukset tallennettu."));
@@ -1084,8 +1294,8 @@ async function restoreFile(file) {
 function chooseExportLanguage(kind, game=state) {
   // Capture once before any asynchronous work or language choice. Image and link
   // must describe the same moment, including when the live clock keeps running.
-  exportRequest={kind,game:snapshot(game)};
-  const image=kind!=='report';
+  exportRequest=kind==='day'?{kind,day:summaryDay,stats:clone(currentDaySummary().stats)}:{kind,game:snapshot(game)};
+  const image=['poster','share'].includes(kind);
   openSheet(tr(image?"Millä kielellä kuva?":"Millä kielellä tekstikooste?"),
     tr(kind==='share'?"Linkin avaaja valitsee oman kielensä.":"Valinta koskee vain tätä koostetta."),
     `<div class="language-options" role="group" aria-label="${tr('Koosteen kieli')}">${LANGUAGES.map(language=>`<button type="button" class="language-option" data-action="export-language" data-language="${language.code}"><span class="language-code" aria-hidden="true">${language.code.toUpperCase()}</span><span lang="${language.code}">${language.name}</span>${icon(image?'image':'text')}</button>`).join('')}</div><p class="language-note">${tr("Sovelluksen käyttökieli säilyy ennallaan.")}</p>`,
@@ -1095,7 +1305,8 @@ async function generateExport(language) {
   if(!exportRequest||!LANGUAGES.some(item=>item.code===language))return;
   const request=exportRequest;
   exportRequest=null;
-  if(request.kind==='report')showReport(request.game,language);
+  if(request.kind==='day')showDayReport(request,language);
+  else if(request.kind==='report')showReport(request.game,language);
   else await showPoster(request.game,language,request.kind==='share');
 }
 function exportLanguageName() { return LANGUAGES.find(item=>item.code===reportLanguage)?.name||''; }
@@ -1223,6 +1434,15 @@ document.addEventListener('click',async event=>{
   const {action,team,number,id,type}=button.dataset;
   try {
     switch(action) {
+      case 'day-summary':openDay(button.dataset.day||'');break;
+      case 'day-back':dayReturn=null;navigate('ottelut');break;
+      case 'day-return':openDay(dayReturn||'');break;
+      case 'day-open-match':openDayMatch(id);break;
+      case 'day-goalie-details':showDayGoalies(id);break;
+      case 'day-goalie-all':assignWholeMatchGoalie();break;
+      case 'day-export':chooseExportLanguage('day');break;
+      case 'day-download-report':if(dayReport)download(new Blob([dayReport.body],{type:'text/plain;charset=utf-8'}),`kiekkokirjuri-${dayReport.day||'paiva'}-${dayReport.language}.txt`);break;
+      case 'day-copy-report':await copyDayReport(button);break;
       case 'menu':showMenu();break;
       case 'language':showLanguage();break;
       case 'set-language':changeLanguage(button.dataset.language);break;
@@ -1295,6 +1515,7 @@ document.addEventListener('submit',event=>{
   try {
     switch(form.id) {
       case 'event-form':submitEvent();break;
+      case 'day-goalie-form':saveDayGoalies(form);break;
       case 'goalie-form':{const number=String(new FormData(form).get('number')??'').trim();if(number==='')throw new Error(tr("Valitse numero väliltä 0–99 tai jatka ilman numeroa."));commitGoalieChoice(number);break;}
       case 'feedback-form':prepareFeedback();break;
       case 'new-game-form':submitNewGame(form);break;
@@ -1314,6 +1535,20 @@ document.addEventListener('input',event=>{
   pending[field]=field==='minutes'?Number(event.target.value):event.target.value;
 });
 document.addEventListener('change',event=>{
+  if(event.target.matches('[data-day-game],[data-day-side]')) {changeDaySelection(event.target);return;}
+  if(event.target.matches('[data-history-goalie-status]')) {
+    const input=event.target.closest('.day-goalie-event').querySelector('input');
+    input.disabled=event.target.value!=='known';
+    return;
+  }
+  if(event.target.id==='event-goalie-status') {
+    const known=event.target.value==='known';
+    $('event-goalie-number').disabled=!known;
+    pending.concededGoalie=known?{status:'known',number:$('event-goalie-number').value}:{status:event.target.value};
+    refreshGoalieSummary();
+    return;
+  }
+  if(event.target.id==='event-goalie-number') {pending.concededGoalie={status:'known',number:event.target.value};refreshGoalieSummary();return;}
   if(event.target.closest('#feedback-form')){captureFeedbackDraft();return;}
   if(!pending)return;
   const field=event.target.dataset.pending;
@@ -1323,8 +1558,8 @@ document.addEventListener('change',event=>{
     if(penalty.id!=='custom'){pending.minutes=penalty.minutes;pending.penaltyLabel=penalty.label;}
     drawEvent(true);
   } else if(field==='reason')pending.reason=event.target.value;
-  else if(field==='period')pending.period=Number(event.target.value);
-  else if(field==='time'){try{pending.time=parseTime(event.target.value);}catch(error){formError(error.message);}}
+  else if(field==='period'){if(pending.period!==Number(event.target.value))clearChangedTimeGoalie();pending.period=Number(event.target.value);}
+  else if(field==='time'){try{const time=parseTime(event.target.value);if(time!==pending.time)clearChangedTimeGoalie();pending.time=time;}catch(error){formError(error.message);}}
 });
 $('restore-file').addEventListener('change',async event=>{
   try {await restoreFile(event.target.files[0]);}
@@ -1333,7 +1568,8 @@ $('restore-file').addEventListener('change',async event=>{
 $('sheet').addEventListener('cancel',event=>{event.preventDefault();closeSheet();});
 window.addEventListener('hashchange',()=>{
   const next=location.hash.slice(1);
-  if(['ottelu','pelaajat','tilastot','ottelut'].includes(next))navigate(next);
+  if(/^paiva\/(\d{4}-\d{2}-\d{2}|puuttuu)$/.test(next))openDay(next.split('/')[1].replace('puuttuu',''));
+  else if(['ottelu','pelaajat','tilastot','ottelut'].includes(next))navigate(next);
 });
 window.addEventListener('storage',event=>{
   if(event.key!==STORAGE_KEY&&event.key!==null)return;

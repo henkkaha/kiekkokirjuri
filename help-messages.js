@@ -50,7 +50,7 @@ export const HELP_COPY = {
         "<strong>Maali:</strong> valitse maalin tehnyt joukkue, maalintekijä ja halutessasi enintään kaksi syöttäjää. Pelaajan voi jättää avoimeksi ja täydentää myöhemmin.",
         "<strong>Torjunta:</strong> napauta ottelunäkymässä torjuneen joukkueen värillistä <strong>Torjunta</strong>-painiketta. Torjunta ja tapahtuma-aika tallentuvat heti ilman lisäkysymyksiä tai vahvistusta.",
         "Torjunta käyttää joukkueelle valittua maalivahtia. Jos maalivahtia ei ole valittu, torjunta kirjataan heti ilman numeroa joukkueen tilastoihin. Vastustajalle lisätään samalla yksi laukaus maalia kohti.",
-        "Paina ottelunäkymässä <strong>Maalivahdit</strong> ja valitse joukkue, jonka maalivahdin haluat asettaa tai vaihtaa. Maalivahdin voi vaihtaa myös <strong>Pelaajat</strong>-välilehdellä tai <strong>Ottelun asetuksissa</strong>. Vaihto ei kirjaa torjuntaa ja vaikuttaa vain seuraaviin torjuntoihin. Täydennä tai korjaa aiempien merkintöjen maalivahdit erikseen tapahtumarivin kynästä.",
+        "Paina ottelunäkymässä <strong>Maalivahdit</strong> ja valitse joukkue, jonka maalivahdin haluat asettaa tai vaihtaa. Maalivahdin voi vaihtaa myös <strong>Pelaajat</strong>-välilehdellä tai <strong>Ottelun asetuksissa</strong>. Vaihto vaikuttaa tuleviin torjuntoihin ja maaleihin tallennettavaan maalivahtitietoon. Aiemmat kirjaukset säilyvät ennallaan.",
         "<div class=\"help-formula\"><strong>Laukaukset maalia kohti</strong><span>omat maalit + vastustajan torjunnat</span></div>",
         "Maali lisää myös laukauksen tehneelle joukkueelle. Ohi menneitä ja blokattuja laukauksia ei kirjata näihin lukuihin.",
         "<strong>Jäähy:</strong> valitse rangaistuksen saanut joukkue ja pelaaja, syy sekä rangaistuksen tyyppi. Tarvittaessa valitse <strong>Muu rangaistus / oma minuuttimäärä</strong>. Sovellus kirjaa rangaistukset, mutta ei laske niiden päättymistä pelitilanteen mukaan."
@@ -92,6 +92,26 @@ export const HELP_COPY = {
       ]
     },
     {
+      "title": "Päivän kooste ja pistepörssi",
+      "paragraphs": [
+        "Avaa <strong>Ottelut → Päivän kooste</strong> haluamasi päivän kohdalta. Valitse mukaan tulevat ottelut ja tarkista jokaisesta <strong>Tilastoitava joukkue</strong>. Oma joukkue voi olla eri peleissä kotona tai vieraissa.",
+        "Pistepörssi laskee maalit, syötöt ja pisteet valituista peleistä. Keskeneräinenkin ottelu voidaan ottaa mukaan; voitot, tasapelit ja tappiot lasketaan vain päättyneistä peleistä.",
+        "Pelaaja yhdistyy otteluiden välillä saman joukkueen, pelinumeron ja sukunimen perusteella. EKS-ryhmät pysyvät erillään. Puuttuvat tai ristiriitaiset nimet ja vaihtunut numero jättävät rivit erillisiksi: tarkista kokoonpanot alkuperäisistä otteluista.",
+        "Valitse <strong>Tallenna tekstikooste</strong> ja tekstin kieli: <strong>Suomi, English tai Svenska</strong>. Voit kopioida tai tallentaa koosteen. Valinta ei muuta sovelluksen käyttökieltä.",
+        "Päivän kooste ja tekstivienti toimivat ilman nettiä tällä laitteella olevista otteluista. Toisten toimitsijoiden puhelimissa kirjatut pelit eivät tule mukaan automaattisesti."
+      ]
+    },
+    {
+      "title": "Maalivahtien torjuntaprosentit",
+      "paragraphs": [
+        "Uuteen maaliin tallentuu vastustajalle maalin kirjaamisen alussa valittu maalivahti. Torjunta käyttää torjuneen joukkueen valintaa. Myöhempi maalivahdin vaihto ei muuta näitä tietoja.",
+        "Torjuntaprosentti on 100 × torjunnat / (torjunnat + päästetyt maalit). Päivän prosentti lasketaan yhteenlasketuista määristä. Jos tietoja puuttuu tai maalivahti ei ole kohdannut laukauksia, prosenttina näkyy <strong>—</strong>.",
+        "Avaa <strong>Päivän kooste → ottelun Maalivahtitiedot</strong>, jos tietoja pitää täydentää. Korjaa maalivahti tapahtuma kerrallaan tai anna numero ja valitse <strong>Kohdista koko ottelu</strong> vain, jos sama maalivahti pelasi koko ottelun. Koko ottelun kohdistus korvaa myös aiemmat maalivahtinumerot.",
+        "Puuttuva maalivahtitieto tarkoittaa tuntematonta maalivahtia. Valitse <strong>Tyhjä maali</strong> vain, kun maali tehtiin ilman maalivahtia; sitä ei lasketa kenenkään päästetyksi maaliksi. Vanhojen otteluiden maalivahtia ei arvata nykyisestä valinnasta.",
+        "Valitse tapahtuman muokkauksessa <strong>Pelitilanne → Voittomaalikilpailu</strong>, jos kyse on voittolaukauskilpailun maalista tai torjunnasta. Ne jäävät päivän pelaajapisteiden ja maalivahtitilastojen ulkopuolelle. Tavallisen peliajan rangaistuslaukaus kuuluu pelin tilastoihin."
+      ]
+    },
+    {
       "title": "Tallennus, varmuuskopio ja toinen puhelin",
       "paragraphs": [
         "Ottelut tallentuvat automaattisesti tähän laitteeseen. Eri toimitsijoiden puhelimet eivät synkronoi kirjauksia keskenään.",
@@ -122,6 +142,54 @@ export const HELP_COPY = {
 };
 
 export const HELP_MESSAGES = {
+  "Päivän kooste ja pistepörssi": {
+    "en": "Day summary and scoring leaders",
+    "sv": "Dagens sammanfattning och poängliga"
+  },
+  "Avaa <strong>Ottelut → Päivän kooste</strong> haluamasi päivän kohdalta. Valitse mukaan tulevat ottelut ja tarkista jokaisesta <strong>Tilastoitava joukkue</strong>. Oma joukkue voi olla eri peleissä kotona tai vieraissa.": {
+    "en": "Open <strong>Matches → Day summary</strong> for the day you want. Choose the matches to include and check the <strong>Team to track</strong> for each one. Your team can be home or away in different matches.",
+    "sv": "Öppna <strong>Matcher → Dagens sammanfattning</strong> för den dag du vill se. Välj vilka matcher som ska ingå och kontrollera <strong>Lag för statistiken</strong> för varje match. Ditt lag kan vara hemma- eller bortalag i olika matcher."
+  },
+  "Pistepörssi laskee maalit, syötöt ja pisteet valituista peleistä. Keskeneräinenkin ottelu voidaan ottaa mukaan; voitot, tasapelit ja tappiot lasketaan vain päättyneistä peleistä.": {
+    "en": "The scoring table adds goals, assists and points from the selected matches. You can include a match in progress; wins, draws and losses count only finished matches.",
+    "sv": "Poängligan räknar mål, assist och poäng från de valda matcherna. Även en pågående match kan tas med; vinster, oavgjorda matcher och förluster räknas bara för avslutade matcher."
+  },
+  "Pelaaja yhdistyy otteluiden välillä saman joukkueen, pelinumeron ja sukunimen perusteella. EKS-ryhmät pysyvät erillään. Puuttuvat tai ristiriitaiset nimet ja vaihtunut numero jättävät rivit erillisiksi: tarkista kokoonpanot alkuperäisistä otteluista.": {
+    "en": "A player is combined across matches using the same team, jersey number and surname. EKS groups stay separate. Missing or conflicting names and changed numbers keep rows separate: check the line-ups in the original matches.",
+    "sv": "En spelare kopplas samman mellan matcher med samma lag, tröjnummer och efternamn. EKS-grupper hålls åtskilda. Saknade eller motstridiga namn och ändrade nummer ger separata rader: kontrollera laguppställningarna i de ursprungliga matcherna."
+  },
+  "Valitse <strong>Tallenna tekstikooste</strong> ja tekstin kieli: <strong>Suomi, English tai Svenska</strong>. Voit kopioida tai tallentaa koosteen. Valinta ei muuta sovelluksen käyttökieltä.": {
+    "en": "Choose <strong>Save text summary</strong> and the text language: <strong>Suomi, English or Svenska</strong>. You can copy or save the summary. This does not change the app language.",
+    "sv": "Välj <strong>Spara textsammanfattning</strong> och språk för texten: <strong>Suomi, English eller Svenska</strong>. Du kan kopiera eller spara sammanfattningen. Valet ändrar inte appens språk."
+  },
+  "Päivän kooste ja tekstivienti toimivat ilman nettiä tällä laitteella olevista otteluista. Toisten toimitsijoiden puhelimissa kirjatut pelit eivät tule mukaan automaattisesti.": {
+    "en": "The day summary and text export work offline using matches stored on this device. Matches recorded on other officials’ phones are not included automatically.",
+    "sv": "Dagens sammanfattning och textexport fungerar utan internet med matcher som finns på den här enheten. Matcher som andra funktionärer registrerat på sina telefoner tas inte med automatiskt."
+  },
+  "Maalivahtien torjuntaprosentit": {
+    "en": "Goalkeeper save percentages",
+    "sv": "Målvakternas räddningsprocent"
+  },
+  "Uuteen maaliin tallentuu vastustajalle maalin kirjaamisen alussa valittu maalivahti. Torjunta käyttää torjuneen joukkueen valintaa. Myöhempi maalivahdin vaihto ei muuta näitä tietoja.": {
+    "en": "A new goal records the opposing goalkeeper selected when you start recording the goal. A save uses the goalkeeper selected for the team that made the save. Changing the goalkeeper later does not change these entries.",
+    "sv": "Ett nytt mål sparar motståndarnas målvakt som var vald när målregistreringen påbörjades. En räddning använder målvakten som valts för laget som räddade. Senare målvaktsbyten ändrar inte dessa uppgifter."
+  },
+  "Torjuntaprosentti on 100 × torjunnat / (torjunnat + päästetyt maalit). Päivän prosentti lasketaan yhteenlasketuista määristä. Jos tietoja puuttuu tai maalivahti ei ole kohdannut laukauksia, prosenttina näkyy <strong>—</strong>.": {
+    "en": "Save percentage is 100 × saves / (saves + goals allowed). The day’s percentage uses the combined counts. If information is missing or the goalkeeper has faced no shots, the percentage is shown as <strong>—</strong>.",
+    "sv": "Räddningsprocenten är 100 × räddningar / (räddningar + insläppta mål). Dagens procent beräknas från de sammanlagda antalen. Om uppgifter saknas eller målvakten inte har fått några skott mot sig visas <strong>—</strong>."
+  },
+  "Avaa <strong>Päivän kooste → ottelun Maalivahtitiedot</strong>, jos tietoja pitää täydentää. Korjaa maalivahti tapahtuma kerrallaan tai anna numero ja valitse <strong>Kohdista koko ottelu</strong> vain, jos sama maalivahti pelasi koko ottelun. Koko ottelun kohdistus korvaa myös aiemmat maalivahtinumerot.": {
+    "en": "Open <strong>Day summary → Goalie information for the match</strong> to complete missing information. Correct the goalkeeper for each event, or enter a number and choose <strong>Assign whole match</strong> only if the same goalkeeper played the whole match. Assigning the entire match also replaces earlier goalkeeper numbers.",
+    "sv": "Öppna <strong>Dagens sammanfattning → matchens Målvaktsuppgifter</strong> för att komplettera uppgifterna. Korrigera målvakten för varje händelse, eller ange ett nummer och välj <strong>Tilldela hela matchen</strong> bara om samma målvakt spelade hela matchen. Tilldelningen ersätter även tidigare målvaktsnummer."
+  },
+  "Puuttuva maalivahtitieto tarkoittaa tuntematonta maalivahtia. Valitse <strong>Tyhjä maali</strong> vain, kun maali tehtiin ilman maalivahtia; sitä ei lasketa kenenkään päästetyksi maaliksi. Vanhojen otteluiden maalivahtia ei arvata nykyisestä valinnasta.": {
+    "en": "Missing goalkeeper information means the goalkeeper is unknown. Choose <strong>Empty net</strong> only when the goal was scored without a goalkeeper; it is not charged to any goalkeeper. The current goalkeeper selection is never used to guess the keeper in older matches.",
+    "sv": "Saknade målvaktsuppgifter betyder att målvakten är okänd. Välj <strong>Tom bur</strong> bara när målet gjordes utan målvakt; det räknas inte som ett insläppt mål för någon målvakt. Det nuvarande målvaktsvalet används aldrig för att gissa målvakten i äldre matcher."
+  },
+  "Valitse tapahtuman muokkauksessa <strong>Pelitilanne → Voittomaalikilpailu</strong>, jos kyse on voittolaukauskilpailun maalista tai torjunnasta. Ne jäävät päivän pelaajapisteiden ja maalivahtitilastojen ulkopuolelle. Tavallisen peliajan rangaistuslaukaus kuuluu pelin tilastoihin.": {
+    "en": "When editing an event, choose <strong>Game phase → Shootout</strong> for a shootout goal or save. These are excluded from the day’s player points and goalkeeper statistics. A penalty shot during normal play belongs in the match statistics.",
+    "sv": "När du redigerar en händelse väljer du <strong>Spelfas → Straffslagsavgörande</strong> för ett mål eller en räddning i straffläggningen. Dessa ingår inte i dagens spelarpoäng eller målvaktsstatistik. Ett straffslag under vanlig speltid ingår i matchstatistiken."
+  },
 "Tuntopalaute ja tallennuksen vahvistus": {
     "en": "Haptics and recording confirmation",
     "sv": "Haptisk återkoppling och bekräftelse"
@@ -382,9 +450,9 @@ export const HELP_MESSAGES = {
     "en": "The save uses the goalkeeper selected for that team. If no goalkeeper is selected, the save is recorded immediately without a number in the team totals. One shot on goal is also added to the opposing team.",
     "sv": "Räddningen registreras på lagets valda målvakt. Om ingen målvakt har valts registreras räddningen direkt utan nummer i lagets statistik. Motståndarlaget får samtidigt ett skott på mål."
   },
-  "Paina ottelunäkymässä <strong>Maalivahdit</strong> ja valitse joukkue, jonka maalivahdin haluat asettaa tai vaihtaa. Maalivahdin voi vaihtaa myös <strong>Pelaajat</strong>-välilehdellä tai <strong>Ottelun asetuksissa</strong>. Vaihto ei kirjaa torjuntaa ja vaikuttaa vain seuraaviin torjuntoihin. Täydennä tai korjaa aiempien merkintöjen maalivahdit erikseen tapahtumarivin kynästä.": {
-    "en": "Tap <strong>Goalkeepers</strong> in the match view and choose the team whose goalkeeper you want to select or change. You can also change the goalkeeper on the <strong>Players</strong> tab or in <strong>Match settings</strong>. Changing the goalkeeper does not record a save and only affects future saves. Add or correct goalkeepers on earlier entries individually using the pencil on the event row.",
-    "sv": "Tryck på <strong>Målvakter</strong> i matchvyn och välj laget vars målvakt du vill ange eller byta. Du kan också byta målvakt på fliken <strong>Spelare</strong> eller i <strong>Matchinställningar</strong>. Bytet registrerar ingen räddning och gäller bara kommande räddningar. Komplettera eller korrigera målvakter för tidigare registreringar separat med pennan på händelseraden."
+  "Paina ottelunäkymässä <strong>Maalivahdit</strong> ja valitse joukkue, jonka maalivahdin haluat asettaa tai vaihtaa. Maalivahdin voi vaihtaa myös <strong>Pelaajat</strong>-välilehdellä tai <strong>Ottelun asetuksissa</strong>. Vaihto vaikuttaa tuleviin torjuntoihin ja maaleihin tallennettavaan maalivahtitietoon. Aiemmat kirjaukset säilyvät ennallaan.": {
+    "en": "Tap <strong>Goalkeepers</strong> in the match view and choose the team whose goalkeeper you want to select or change. You can also change the goalkeeper on the <strong>Players</strong> tab or in <strong>Match settings</strong>. The change affects goalkeeper attribution for future saves and goals. Earlier entries stay unchanged.",
+    "sv": "Tryck på <strong>Målvakter</strong> i matchvyn och välj laget vars målvakt du vill ange eller byta. Du kan också byta målvakt på fliken <strong>Spelare</strong> eller i <strong>Matchinställningar</strong>. Bytet påverkar målvaktsuppgifterna för kommande räddningar och mål. Tidigare registreringar förblir oförändrade."
   },
   "<strong>Uusi ottelu</strong> siirtää nykyisen pelin arkistoon ja aloittaa uuden tuloksesta 0–0. Valitse uudelle pelille kokoonpano ja joukkueiden paitavärit sekä halutessasi maalivahdit.": {
     "en": "<strong>New match</strong> moves the current match to the archive and starts a new one at 0–0. Choose the line-up and team shirt colours for the new match, and optionally the goalkeepers.",

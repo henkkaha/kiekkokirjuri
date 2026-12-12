@@ -1,57 +1,65 @@
-# Päiväkohtainen turnauskooste
+# Päivän kooste: toteutus ja jatkokehitys
 
-**Tila: SUUNNITELMA — ei vielä toteutettu.** Käyttäjän jatkoidea 12.12.2026. Tuntopalautteen päivitys tehdään ensin; tämä dokumentti ei muuta sovelluksen toimintaa.
+**Toteutettu versioon 0.9.0.** Päivitetty 12.12.2026. Ensimmäinen versio sisältää tämän laitteen päivän otteluiden valinnan, pistepörssin, maalivahtitilastot, puuttuvien maalivahtitietojen täydentämisen ja FI/EN/SV-tekstiviennin. Alkuperäisen suunnitelman pidemmälle menevät osat on erotettu tämän dokumentin lopun jatkokehitykseen.
 
-## Käyttö
+## Käyttö: Ottelut → Päivän kooste
 
-Ottelut-näkymä ryhmittelee saman ottelupäivän pelit ja tarjoaa **Päivän kooste** -toiminnon. Käyttäjä näkee mukaan tulevat ottelut ja voi poistaa harjoituspelin, lisätä puuttuvan pelin tai nimetä ryhmän esimerkiksi turnaukseksi. Pelkkä sama päivämäärä on ehdotus: se ei tarkoita automaattisesti samaa turnausta tai samaa joukkuetta.
+Ottelut-näkymä ryhmittelee nykyisen ja arkistoidut ottelut ottelupäivän mukaan. Avaa päivän kooste, valitse mukaan tulevat pelit ja tarkista jokaisen **Tilastoitava joukkue**. EKS-kokoonpanon tai yksiselitteisen joukkueen nimen perusteella voidaan ehdottaa puolta; paitaväristä ei päätellä joukkuetta. Koti/vieras-puoli voi vaihtua pelien välillä. Ottelun voi jättää pois koosteesta muuttamatta alkuperäistä peliä.
 
-Koosteessa ovat valitut ottelut tuloksineen, oman joukkueen maalit ja syötöt, pelaajien pistepörssi sekä riittävän täydellisiin kirjauksiin perustuvat maalivahtitilastot. Nykyinen keskeneräinen ottelu voidaan ottaa mukaan, mutta se merkitään keskeneräiseksi. Arkistossa ja aktiivisena oleva sama ottelu lasketaan vain kerran ottelutunnuksen perusteella. Joukkueen koti/vieras-puoli voi vaihtua otteluiden välillä.
-
-Oletus on yhden EKS-ryhmän kooste. Blue-, Black-, White- ja Yellow-ryhmiä ei yhdistetä numeron tai paitavärin perusteella. Kaikkien EKS-ryhmien yhteinen turnauspörssi voidaan tehdä erikseen valitsemalla ryhmät ja vahvistamalla mahdolliset samat pelaajat.
+Koosteessa näkyvät ottelut tuloksineen, oman joukkueen maalit, syötöt, pisteet, jäähyminuutit sekä maalivahtien torjunnat, päästetyt maalit ja torjuntaprosentti silloin, kun tiedot riittävät. Keskeneräinen ottelu voidaan ottaa mukaan, ja se merkitään keskeneräiseksi. Voitot, tasapelit ja tappiot lasketaan vain päättyneistä otteluista. Sama ottelutunnus lasketaan kerran; aktiivinen versio ohittaa samalla tunnuksella arkistoidun kopion.
 
 ## Ottelupäivä
 
-Ryhmittelyn päivä määritetään **Europe/Helsinki**-aikavyöhykkeessä, ei UTC-päivänä eikä katselijan laitteen aikavyöhykkeen mukaan. Nykyinen `game.date` on ISO-aikaleima; siitä muodostetaan Helsingin kalenteripäivä `Intl.DateTimeFormat`-toiminnolla. Uusille otteluille kannattaa tallentaa lisäksi käyttäjän valitsema kalenteripäivä muodossa `YYYY-MM-DD`, jotta matkustaminen tai laitteen aikavyöhykkeen vaihto ei muuta sitä.
+Käyttäjän valitsema `matchDay` muodossa `YYYY-MM-DD` määrää ottelupäivän. Päivän voi korjata ottelun asetuksista. Vanhan ottelun `date`-aikaleimasta muodostetaan kalenteripäivä **Europe/Helsinki**-aikavyöhykkeessä. Katselijan laitteen aikavyöhyke ei siirrä peliä toiselle päivälle.
 
-Päivä on korjattavissa ottelun asetuksista. Puuttuva tai virheellinen päivä näytetään erikseen, eikä sitä arvata tämän päivän otteluksi. Yön yli ulottuvan turnauksen pelit voidaan tarvittaessa liittää samaan nimettyyn ryhmään käsin.
+Puuttuva tai virheellinen päivä näytetään erikseen. Sitä ei korvata automaattisesti tällä päivällä. Päiväryhmittely ei itsessään tarkoita, että kaikki päivän ottelut kuuluvat samaan turnaukseen: käyttäjä valitsee mukaan tulevat pelit.
 
-## Pelaajien yhdistäminen ja pistepörssi
+## Pelaajien tunnistus ja pistepörssi
 
-Nykyinen pelaajan tunnistus toimii yhden ottelun sisällä yhdistelmällä joukkuepuoli + pelinumero. Se ei riitä turnaukseen: sama numero voi kuulua eri pelaajille, sama pelaaja voi vaihtaa numeroa tai EKS-ryhmää ja sukunimet voivat olla samoja.
+Pelaajat yhdistetään otteluiden välillä yhdistelmällä **joukkue + pelinumero + normalisoitu sukunimi**. EKS Blue, Black, White ja Yellow pysyvät eri joukkueina myös silloin, kun niillä on sama paitaväri tai sama pelaajanumero. Koti/vieras-puolen vaihtuminen ei itsessään vaihda joukkueen tunnistetta.
 
-Lisätään turnauksen sisäinen satunnainen pelaajatunnus ja yhteydet otteluiden pelaajiin (`gameId`, joukkuepuoli, numero). Tämä ei edellytä pysyvää joukkuekokoonpanoa tai etunimien tallentamista. Numero ja normalisoitu sukunimi voivat ehdottaa yhdistämistä, mutta puuttuvat nimet, ristiriitaiset nimet tai samannimiset pelaajat vaativat vahvistuksen. Käyttäjä voi yhdistää tai erottaa rivit; alkuperäiset ottelukirjaukset säilyvät.
+Puuttuva tai saman ottelun sisällä ristiriitainen nimi pitää pelaajan ottelukohtaisena. Sama numero eri sukunimillä ja sama sukunimi eri numeroilla tuottavat erilliset rivit sekä ilmoituksen tarkistettavista tiedoista. Mahdollista pelaajan numeron vaihtumista ei arvata. Tiedot korjataan alkuperäisen ottelun kokoonpanoon; käsin yhdistämistä tai erottamista ei ole tässä versiossa.
 
-Pisteet = maalit + syötöt. Käytetään nykyisen `playerStats`-laskennan sääntöjä, jotka estävät saman syöttäjän kahdentamisen ja maalintekijän oman syöttöpisteen. Näytetään maalit, syötöt, pisteet ja haluttaessa jäähyminuutit. Tasapisteissä maalit toimivat toisena järjestyskriteerinä; täysin tasatuloksille annetaan sama sijoitus. Nimetön maalintekijä ei saa keksittyä pelaajaa: kooste kertoo erikseen kohdistamattomien maalien ja torjuntojen määrät. Kokoonpanoon kuulumisesta ei päätellä todellista peliaikaa tai pelattuja vaihtoja.
+Pisteet ovat maalit ja syötöt yhteensä. Sama syöttäjä saa yhdestä maalista yhden pisteen eikä maalintekijä saa itselleen syöttöpistettä. Pisteet ja sitten maalit määräävät järjestyksen; samalla piste- ja maalimäärällä sijoitus on sama. Nimeämättömät maalintekijät sekä kohdistamattomat torjunnat ja päästetyt maalit ilmoitetaan erikseen. Kokoonpano- tai tapahtumamerkinnästä laskettu ottelumäärä ei todista pelaajan peliaikaa tai pelattuja vaihtoja.
 
-## Maalivahtien tilastot: tarvittava tietomallimuutos
+## Maalivahdin tiedot tallentuvat tapahtumaan
 
-Nykyinen `recordSave` tallentaa torjuntaan valitun maalivahdin numeron. `activeGoalies` sisältää vain kummankin joukkueen tämänhetkisen valinnan. Maalivahtien vaihtohistoriaa ei tallenneta eikä maaliin tallennu vastustajan maalivahtia. Siksi vanhoista otteluista ei voi yleensä laskea luotettavaa henkilökohtaista torjuntaprosenttia.
+Torjunta tallentaa valitun maalivahdin numeron kuten aiemminkin. Uusi maali tallentaa vastustajan maalivahdin kirjaamisen alussa otettuun tapahtumatietoon. Myöhempi maalivahdin vaihto vaikuttaa tuleviin tapahtumiin; aiempia kohdistuksia ei muuteta. Erillistä maalivahtien vaihtoaikajanaa ei vielä tallenneta, joten tapahtuma-ajan korjaus ei arvaa uutta maalivahtia.
 
-Uutta maalia kirjattaessa tallennetaan vastustajan sillä hetkellä valittu maalivahti tapahtuman yhteyteen. Valinta otetaan talteen tapahtuman aloitushetkellä yhdessä erän ja ajan kanssa; lomakkeen myöhempi käsittely ei saa vaihtaa kohdistusta. Torjunnat pysyvät yhden painalluksen tapahtumina. Maalivahdin vaihdolle tallennetaan aikaleimattu vaihtotapahtuma tai vastaava historia. Vaihto vaikuttaa tuleviin tapahtumiin; aiempiin tapahtumiin tallennettu maalivahti pysyy ennallaan. Jälkikäteen kirjattavan tai ajaltaan korjattavan maalin maalivahti tarkistetaan tapahtumahetken mukaan.
+Maalin `concededGoalie` erottaa kolme tilannetta:
 
-Tapahtumassa erotellaan nimetty maalivahti, tuntematon maalivahti ja tyhjä maali. **Ilman numeroa ei tarkoita tyhjää maalia.** Tyhjään maaliin mennyt maali kuuluu ottelun tulokseen, mutta sitä ei kohdisteta kenellekään maalivahdille. Voittomaalikilpailun yritykset erotellaan normaalista pelistä ja jätetään tämän koosteen varsinaisen pelin maalivahtiprosentin ulkopuolelle; ne voidaan näyttää omana tietonaan. Peliajan rangaistuslaukaus tarvitsee oman selkeän tapahtumaluokkansa, jotta sitä ei sekoiteta voittomaalikilpailuun.
+| Arvo | Merkitys |
+| --- | --- |
+| `{ status: 'known', number: '29' }` | Päästetty maali kohdistuu numeroidulle maalivahdille. Numero 0 on myös kelvollinen. |
+| `{ status: 'unknown' }` tai puuttuva tieto | Maalivahtia ei tiedetä. Nykyisestä maalivahtivalinnasta ei päätellä vanhaa kohdistusta. |
+| `{ status: 'empty-net' }` | Tyhjä maali. Maali kuuluu tulokseen, mutta ei kenenkään maalivahdin päästettyihin maaleihin. |
 
-Torjuntaprosentti lasketaan koko valitusta aineistosta:
+Voittolaukauskilpailun maalin tai torjunnan voi merkitä `phase: 'shootout'` -tiedolla. Se jää päivän pelaaja-, laukaus- ja maalivahtitilastojen ulkopuolelle. Tavallisen peliajan rangaistuslaukaus kuuluu tavallisen pelin tilastoihin. Ottelun tulostaulun ja aiempien yhden ottelun tilastojen laskentasääntöjä ei muuteta tässä julkaisussa.
 
-**100 × torjunnat / (torjunnat + kyseiselle maalivahdille kohdistetut päästetyt maalit).**
+## Torjuntaprosentti ja vanhojen otteluiden täydentäminen
 
-Ottelukohtaisia prosentteja ei keskiarvoisteta. Nollanimittäjällä näytetään **—**, ei 0 % tai 100 %. Tuntemattomalle maalivahdille jäänyt tilanne tekee kyseisen jakson henkilökohtaisesta tilastosta puutteellisen. Tällöin näytetään varmat lukumäärät ja **Torjuntaprosentti puuttuu – tarkista maalivahtimerkinnät**, ei näennäisen tarkkaa prosenttia. Käyttäjä voi täydentää vanhan ottelun kohdistukset tai vahvistaa, että nimetty maalivahti pelasi koko ottelun. Nykyistä maalivahtivalintaa ei käytetä automaattisesti vanhojen maalien omistajana. Peliaikaan suhteutettuja tunnuslukuja ei lisätä ennen luotettavaa peliaikakirjausta.
+**Torjuntaprosentti = 100 × torjunnat / (torjunnat + maalivahdille kohdistetut päästetyt maalit).**
 
-## Useampi toimitsija, offline ja jakaminen
+Päivän prosentti lasketaan yhteenlasketuista määristä. Ottelukohtaisia prosentteja ei keskiarvoisteta. Nollan laukauksen kohdalla näytetään **—**. Tuntemattomalle maalivahdille jäänyt torjunta tai päästetty maali tekee kyseisen ottelun mukana olevien maalivahtien prosentista puutteellisen. Tällöin näytetään varmat lukumäärät, **—** ja ohje maalivahtitietojen täydentämiseen. Myös ristiriitainen pelaajatunnistus estää yhdistetyn prosenttiluvun näyttämisen.
 
-Automaattinen päiväkooste kattaa ensin tällä laitteella olevat ottelut. Toisen toimitsijan puhelimessa kirjattu ottelu ei ilmesty mukaan itsestään. Yhteistä koostetta varten tarvitaan erillinen **Tuo ottelu turnaukseen** -toiminto. Nykyinen varmuuskopion palautus korvaa paikalliset ottelut, joten sitä ei käytetä tähän yhdistämiseen. Tuonti tarkistaa ottelutunnukset ja ristiriidat ennen tallennusta; sama peli tai saman pelin korjattu versio ei saa kasvattaa pisteitä kahdesti. Eri tunnuksilla kirjatun saman ottelun tunnistaminen vaatii esikatselun ja tarvittaessa käyttäjän valinnan.
+Avaa päiväkoosteesta ottelun **Maalivahtitiedot**. Voit korjata kohdistuksen tapahtuma kerrallaan. Jos yksi numeroitu maalivahti pelasi koko ottelun, anna numero ja käytä **Kohdista koko ottelu** -toimintoa. Tämä nimenomainen käyttäjän korjaus kohdistaa kyseisen joukkueen tavallisen pelin torjunnat ja vastustajan tavallisen pelin maalit valitulle maalivahdille, myös silloin kun tapahtumaan oli aiemmin merkitty toinen numero. Tyhjän maalin maalit, voittolaukauskilpailun tapahtumat ja toisen joukkueen maalivahtitiedot säilyvät ennallaan. Tavallinen **Maalivahdit**-valinta koskee edelleen tulevia tapahtumia.
 
-Laskenta, ryhmittely, korjaukset sekä kuva- ja tekstivienti toimivat kokonaan laitteessa ilman verkkoa. Uudet tiedostot liitetään palvelutyöntekijän offline-välimuistiin. Ryhmät ja pelaajien yhdistämisvalinnat sisällytetään validoituun varmuuskopioon. Puuttuvat uudet kentät säilyvät vanhoissa varmuuskopioissa tuntemattomina.
+Uudet kentät säilyvät JSON-varmuuskopiossa ja otteluarkistossa. Virheelliset kohdistustiedot hylätään varmuuskopion tuonnissa kokonaisuutena, eikä osaa otteluista tai tapahtumista pudoteta pois.
 
-Käyttöliittymä ja kooste toimivat FI/EN/SV. Turnauskuvan kieli valitaan viennissä kuten ottelukuvalle. Jaettava katselulinkki sisältää vain valittujen otteluiden ja turnauksen koostetiedot, ei koko arkistoa tai muistiinpanoja. Vastaanottaja valitsee oman kielensä. Jakamishetken kooste pysyy muuttumattomana; korjauksesta tehdään uusi linkki. Nykyinen ottelulinkki tukee vain yhtä ottelua ja enintään 8 000 merkin URL-osoitetta, joten turnauslinkki tarvitsee oman versioidun tietomuotonsa ja kokorajat. Ylityksessä tarjotaan täydellinen tiedostovienti; tapahtumia tai pelaajia ei jätetä pois hiljaisesti.
+## Offline, kieliversiot ja tekstivienti
 
-## Toteutusjärjestys ja hyväksyntä
+Päiväkooste käyttää **vain tällä laitteella olevia otteluita**. Laskenta, otteluvalinta, korjaukset ja tekstivienti toimivat ilman yhteyttä. Uudet moduulit sisältyvät sovelluksen offline-asennukseen.
 
-1. Päiväryhmät, mukaan valittavat ottelut, oman joukkueen tunnistus ja pelaajien yhdistäminen. Pistepörssi toimii myös vanhoista riittävistä kirjauksista.
-2. Maalivahdin kohdistus maaleihin, vaihtohistoria ja puutteellisten vanhojen tietojen täydentäminen. Torjuntaprosentti näytetään vasta riittävillä tiedoilla.
-3. Useamman toimitsijan ottelutuonti sekä yhteinen FI/EN/SV-kuva, teksti ja katselulinkki.
+Valitse **Tallenna tekstikooste** ja kieli **Suomi, English tai Svenska**. Kieli kysytään viennissä erikseen; se ei muuta sovelluksen käyttökieltä. Koosteen voi kopioida tai tallentaa tekstitiedostona. Viestin lähettäminen toiselle käyttäjälle tarvitsee yhteyden.
 
-Varmennettavat tapaukset: koti/vieras-vaihto, sama numero eri pelaajilla, muuttunut numero, nimien jälkikorjaukset, maalivahdin vaihto kesken erän, kohdistamaton torjunta tai maali, tyhjä maali, voittomaalikilpailu, nollan laukauksen peli, vuorokauden raja Helsingissä, kesäaikasiirtymä, saman ottelun kaksoistuonti, ristiriitaiset korjaukset, varmuuskopion palautus ja täysi offline-käyttö. Nykyistä suoraa torjuntakirjausta tai tallennettuja otteluita ei saa rikkoa.
+Nykyinen yksittäisen ottelun PNG-kuva ja katselulinkki ovat edelleen käytössä. Tässä julkaisussa päivän koosteesta ei tehdä turnauskuvaa tai yleisölle jaettavaa katselulinkkiä. Toisen puhelimen otteluita ei yhdistetä automaattisesti. Nykyinen varmuuskopion palautus **korvaa** paikalliset ottelut, joten se ei ole eri toimitsijoiden pelien yhdistämistoiminto.
 
-Suunnitelman pohjana on nykyinen toteutus: [model.js](../model.js), [app.js](../app.js), [reports.js](../reports.js) ja [shared-link.js](../shared-link.js).
+## Jatkokehitys — ei mukana versiossa 0.9.0
+
+- Eri puhelinten yksittäisten otteluiden tuonti esikatselulla sekä kaksoiskappaleiden ja ristiriitaisten korjausten käsittely.
+- Pelaajien käsin vahvistettava yhdistäminen ja erottaminen, esimerkiksi numeron vaihtuessa tai usean EKS-ryhmän yhteistä pörssiä varten.
+- Turnauskuva ja monikielinen turnauksen katselulinkki omalla versioidulla tietomuodolla ja kokorajoilla.
+- Maalivahtien vaihtoaikajana ja luotettava peliaikakirjaus ennen peliaikaan suhteutettuja tunnuslukuja.
+- Usean päivän nimetyt turnaukset ja valintojen tallennus erilliseksi turnaukseksi.
+
+Toteutuksen lähteet: [tournament.js](../tournament.js), [tournament-view.js](../tournament-view.js), [model.js](../model.js) ja [app.js](../app.js). Laskennan ja tietomallin tarkistukset ovat tiedostoissa [tournament.test.mjs](../tests/tournament.test.mjs) ja [goalie-attribution.test.mjs](../tests/goalie-attribution.test.mjs).
