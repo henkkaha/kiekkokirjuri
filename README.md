@@ -4,7 +4,17 @@ Offline-ottelukirjuri Kiekko-Espoon väreissä. Julkaistu GitHub Pagesiin:
 
 **https://henkkaha.github.io/kiekkokirjuri/**
 
-Versio **0.8.4**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+Versio **0.8.5**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+
+### Päivitys 0.8.5: tallennuksen tuntopalaute
+
+Onnistuneesti tallennettu torjunta antaa yhden lyhyen värähdyksen ja maali kaksi lyhyttä värähdystä sitä tukevalla laitteella ja selaimella, esimerkiksi Androidin Chromessa. Palaute annetaan vasta tallennuksen jälkeen; maalin tietolomakkeen avaaminen tai peruuttaminen ei värisytä. Myös maali- tai torjuntakirjauksen korjaus vahvistetaan tallennuksen yhteydessä. Värinän puuttuminen tai virhe ei keskeytä kirjaamista.
+
+Torjuntapainike tai maalin jälkeen tulostaulu saa lisäksi lyhyen sisäreunan korostuksen. Painikkeiden sijainti ja koko pysyvät samoina. Laitteen liikkeen vähentämisen asetus poistaa korostusanimaation. Tallennusilmoitus ja Kumoa säilyvät käytettävissä kaikilla laitteilla. Ominaisuus sisältyy offline-välimuistiin.
+
+iPhonen Safari ja siitä kotivalikkoon asennettu PWA eivät tue tavallisten painikkeiden ohjelmallista värinää. iPhonella näkyy tallennuksen vahvistus. Käytössä on selaimen tavallinen Vibration API ilman piilotettuja kytkimiä tai ulkoisia kirjastoja. Laitteen asetukset voivat estää värinän myös sitä tukevassa selaimessa. Lähteet: [MDN: Navigator.vibrate](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate), [WebKit: värinärajapinnan tukipyyntö](https://bugs.webkit.org/show_bug.cgi?id=288846).
+
+Varmennus: **105/105 automaattista testiä** läpäistiin. Testit kattavat palautteen ajoituksen onnistuneen tallennuksen jälkeen, epäonnistuneen tallennuksen ja välilehtiristiriidan, värinärajapinnan puuttumisen ja virheet, liikkeen vähentämisen asetuksen sekä moduulin pakollisen offline-välimuistituksen. Selaimessa tarkistettiin torjunta ja maali, näkyvä palaute ilman värinätukea ja rajapinnan virheessä sekä muuttumaton painikkeiden sijainti 320 ja 440 pikselin näkymissä. Testipalvelimen pysäyttämisen jälkeen sovellus latautui uudelleen ja torjunnan tallennus palautteineen toimi. Värinäkutsut tarkistettiin testiversion mittauksella; fyysisen puhelimen värinää ei voitu testata tässä ympäristössä.
 
 ### Päivitys 0.8.4: EVU Hopeakiekon kokoonpanot 12.12.2026
 

@@ -1,7 +1,7 @@
-import { pwaText } from './pwa-messages.js?v=0.8.4';
+import { pwaText } from './pwa-messages.js?v=0.8.5';
 
 /** Offline shell and explicit, non-disruptive update handling. No match data lives here. */
-export const APP_VERSION = '0.8.4';
+export const APP_VERSION = '0.8.5';
 
 const BASE_URL = new URL('./', import.meta.url);
 const STATUS_TIMEOUT_MS = 2000;

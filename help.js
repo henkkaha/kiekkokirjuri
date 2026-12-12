@@ -1,6 +1,6 @@
-import { createTranslator, getLanguage } from './i18n.js?v=0.8.4';
-import { HELP_COPY, HELP_MESSAGES } from './help-messages.js?v=0.8.4';
-export { HELP_MESSAGES } from './help-messages.js?v=0.8.4';
+import { createTranslator, getLanguage } from './i18n.js?v=0.8.5';
+import { HELP_COPY, HELP_MESSAGES } from './help-messages.js?v=0.8.5';
+export { HELP_MESSAGES } from './help-messages.js?v=0.8.5';
 
 const translate = createTranslator(HELP_MESSAGES);
 

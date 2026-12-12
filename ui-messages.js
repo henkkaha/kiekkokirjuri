@@ -1,4 +1,4 @@
-import { createTranslator } from './i18n.js?v=0.8.4';
+import { createTranslator } from './i18n.js?v=0.8.5';
 
 export const UI_MESSAGES = {
   "Jaa ottelu": {"en": "Share match", "sv": "Dela match"},

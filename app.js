@@ -1,16 +1,17 @@
 import { VERSION, createGame, normalizeState, elapsed, elapsedPrecise, formatTime, score, teamStats,
   playerStats, periodStats, archiveAndNew, openArchive, validateEvent,
-  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.4';
-import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.4';
-import { textReport, createPoster } from './reports.js?v=0.8.4';
-import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.4';
-import { renderHelp } from './help.js?v=0.8.4';
+  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.5';
+import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.5';
+import { textReport, createPoster } from './reports.js?v=0.8.5';
+import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.5';
+import { renderHelp } from './help.js?v=0.8.5';
 import { FEEDBACK_STORAGE_KEY, FEEDBACK_KINDS, getFeedbackKinds, FEEDBACK_LIMITS, createFeedbackDraft,
-  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.4';
+  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.5';
 
-import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.4';
-import { uiText as tr } from './ui-messages.js?v=0.8.4';
-import { domainText } from './domain-messages.js?v=0.8.4';
+import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.5';
+import { uiText as tr } from './ui-messages.js?v=0.8.5';
+import { domainText } from './domain-messages.js?v=0.8.5';
+import { confirmEventSaved } from './haptics.js?v=0.8.5';
 
 let savedLanguage = null;
 try { savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* Language remains usable in memory. */ }
@@ -559,6 +560,7 @@ function commitQuickSave(eventInput, game=state) {
   if(!persist(next)) {if(!externalConflict)formError(tr("Kirjausta ei voitu tallentaa. Tarkista ilmoitus sivun yläreunassa."));return;}
   closeSheet();
   render();
+  confirmEventSaved(event);
   notify(tr('Torjunta kirjattu · {team} · {goalie}',{team:displayTeam(state,event.team),goalie:event.n===''?tr('Ilman numeroa'):jerseyName(event.n,event.team)}),()=>{
     if(state.id!==gameId) return notify(tr("Ottelu vaihtui. Muokkaa kirjausta otteluarkiston kautta."));
     mutate(game=>{game.events=game.events.filter(item=>item.id!==event.id);});
@@ -611,6 +613,7 @@ function submitEvent() {
   if(!persist(next)) { if(!externalConflict)formError(tr("Kirjausta ei voitu tallentaa. Tarkista ilmoitus sivun yläreunassa.")); return; }
   closeSheet();
   render();
+  confirmEventSaved(event);
   notify(tr(previous?'Kirjaus päivitetty · {team}':'Kirjaus tallennettu · {team}',{team:displayTeam(state,event.team)}),()=>{
     if(state.id!==gameId) return notify(tr("Ottelu vaihtui. Muokkaa kirjausta otteluarkiston kautta."));
     mutate(s=>{const i=s.events.findIndex(e=>e.id===event.id);if(i>=0){if(previous)s.events[i]=previous;else s.events.splice(i,1);}});

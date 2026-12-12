@@ -1,4 +1,4 @@
-import { elapsedPrecise, normalizeNumber, TEAM_COLORS, getTeamColor } from './model.js?v=0.8.4';
+import { elapsedPrecise, normalizeNumber, TEAM_COLORS, getTeamColor } from './model.js?v=0.8.5';
 
 /** A public, immutable match snapshot. No account, remote store, or localStorage is used. */
 export const SHARE_LIMITS = Object.freeze({
