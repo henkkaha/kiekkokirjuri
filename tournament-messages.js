@@ -1,4 +1,4 @@
-import { createTranslator } from './i18n.js?v=0.9.0';
+import { createTranslator } from './i18n.js?v=0.9.1';
 
 /** Local translations for the device's day summary and its text export. */
 export const TOURNAMENT_MESSAGES = {

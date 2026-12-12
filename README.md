@@ -4,7 +4,19 @@ Offline-ottelukirjuri Kiekko-Espoon väreissä. Julkaistu GitHub Pagesiin:
 
 **https://henkkaha.github.io/kiekkokirjuri/**
 
-Versio **0.9.0**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+Versio **0.9.1**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+
+### Päivitys 0.9.1: painikkeiden toimintavarmuus ja näytön hereilläpito
+
+Maali-ikkunan avauspainike käyttää tavallista selaimen painiketapahtumaa myös iPhonella. Avauspainikkeesta on poistettu läpinäkyvä haptisen palautteen label/kytkin-kerros, jonka kautta alkuperäinen napautus pysäytettiin ja välitettiin uudelleen. Ikkunan avaaminen ei enää riipu piilotetun kytkimen tapahtumista. Torjuntojen ja maalin tallennuksen palaute säilyy ennallaan.
+
+Kesken jäänyt kosketus ei enää lukitse seuraavia haptisia painalluksia. Uusi ensisijainen kosketus aloittaa uuden saman osoitintyypin tapahtumasarjan. Sovelluksen siirtyminen taustalle tai ikkunan fokuksen menetys tyhjentää keskeneräiset kosketukset ja viivästetyt palautekutsut. Usean sormen eleiden ja vetoliikkeiden suojaus säilyy. Regressiotesti toistaa aiemman jumitilan, jossa kellokentän kosketuksen päättävä tapahtuma jäi saapumatta.
+
+Aloitetun, keskeneräisen ottelun aikana sovellus pyytää selainta pitämään näytön hereillä myös pelikatkoilla, kellon korjauksen aikana ja erätauolla. Pyyntö vapautetaan, kun ottelu päätetään, aloitetaan kokonaan uusi ottelu tai sivu siirtyy taustalle. Se palautuu näkyvään keskeneräiseen otteluun palatessa. Vapautunut lukitus ja viivästyneet pyynnöt käsitellään erikseen, jotta vanha lukitus ei estä uutta eikä keskeneräinen pyyntö jätä lukitusta päälle ottelun päättymisen jälkeen.
+
+Näytön hereilläpito edellyttää selaimen Screen Wake Lock -tukea. iPhonen ja iPadin kotinäyttösovelluksissa tuki on iOS/iPadOS 18.4:stä alkaen ([WebKit](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/)). Käyttöjärjestelmä voi silti estää tai vapauttaa pyynnön esimerkiksi virransäästön vuoksi ([W3C](https://www.w3.org/TR/screen-wake-lock/)). Toiminnon puuttuminen tai pyynnön epäonnistuminen ei estä kirjauksia.
+
+Korjaus ei muuta otteluiden tallennusmuotoa tai tallennettuja otteluita. Koko offline-paketti päivittyy yhtenäisenä versiona. Fyysisen iPhonen Safari- ja kotinäyttö-PWA-testi jää käyttäjän laitteella varmistettavaksi.
 
 ### Päivitys 0.9.0: päivän pistepörssi ja maalivahtitilastot
 

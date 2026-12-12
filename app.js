@@ -1,22 +1,23 @@
 import { VERSION, createGame, normalizeState, elapsed, elapsedPrecise, formatTime, score, teamStats,
   playerStats, periodStats, archiveAndNew, openArchive, validateEvent,
-  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, goalieForGoal, setMatchGoalie, setEventGoalie, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.9.0';
-import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.9.0';
-import { textReport, createPoster } from './reports.js?v=0.9.0';
-import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.9.0';
-import { renderHelp } from './help.js?v=0.9.0';
+  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, goalieForGoal, setMatchGoalie, setEventGoalie, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.9.1';
+import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.9.1';
+import { textReport, createPoster } from './reports.js?v=0.9.1';
+import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.9.1';
+import { renderHelp } from './help.js?v=0.9.1';
 import { FEEDBACK_STORAGE_KEY, FEEDBACK_KINDS, getFeedbackKinds, FEEDBACK_LIMITS, createFeedbackDraft,
-  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.9.0';
+  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.9.1';
 
-import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.9.0';
-import { uiText as tr } from './ui-messages.js?v=0.9.0';
-import { domainText } from './domain-messages.js?v=0.9.0';
-import { confirmEventSaved } from './haptics.js?v=0.9.0';
-import { createTapHaptics } from './tap-haptics.js?v=0.9.0';
-import { saveOrPreviewImage, openImagePreview } from './image-export.js?v=0.9.0';
+import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.9.1';
+import { uiText as tr } from './ui-messages.js?v=0.9.1';
+import { domainText } from './domain-messages.js?v=0.9.1';
+import { confirmEventSaved } from './haptics.js?v=0.9.1';
+import { createTapHaptics } from './tap-haptics.js?v=0.9.1';
+import { createScreenWakeLock, shouldKeepScreenAwake } from './screen-wake-lock.js?v=0.9.1';
+import { saveOrPreviewImage, openImagePreview } from './image-export.js?v=0.9.1';
 
-import { matchDay, dayGroups, suggestedSide, tournamentStats } from './tournament.js?v=0.9.0';
-import { renderDayCards, renderDaySummary, tournamentTextReport } from './tournament-view.js?v=0.9.0';
+import { matchDay, dayGroups, suggestedSide, tournamentStats } from './tournament.js?v=0.9.1';
+import { renderDayCards, renderDaySummary, tournamentTextReport } from './tournament-view.js?v=0.9.1';
 
 let savedLanguage = null;
 try { savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* Language remains usable in memory. */ }
@@ -103,7 +104,7 @@ let undoAction = null;
 let updateAction = null;
 let pwaStatus = null;
 let viewAllEvents = false;
-let wakeLock = null;
+const screenWakeLock = createScreenWakeLock();
 let sheetToken = 0;
 let feedbackDraft = null;
 let feedbackStorageIssue = '';
@@ -219,6 +220,7 @@ function patchLiveChildren(parent, nextParent) {
   }
 }
 function render() {
+  void screenWakeLock.setActive(shouldKeepScreenAwake(state));
   const main=$('main');
   document.documentElement.classList.toggle('recording-view',view==='ottelu');
   const keepLive=view==='ottelu' && main.dataset.view==='ottelu' && main.dataset.gameId===state.id;
@@ -334,6 +336,8 @@ function renderLive() {
   const clockAction = state.finished ? tr("Jatka ottelua") : ended ? tr("Seuraava erä") : running ? tr("Pysäytä") : played ? tr("Jatka erää") : tr("Aloita erä");
   const events = state.events.slice().sort((a,b) => b.period-a.period || b.time-a.time || state.events.indexOf(b)-state.events.indexOf(a));
   const visible = viewAllEvents ? events : events.slice(0,7);
+  // Opening an event sheet must keep the original native button click. A hidden
+  // iOS switch must never sit between the Maali tap and its team-selection sheet.
   return `<div class="page-heading live-toolbar"><h1 class="sr-only">${tr("Ottelu")} · ${escapeHTML(dateLabel(state,true))}</h1><div class="heading-actions">${newButton()}<button type="button" class="button" data-action="goalies">${icon('people')}${tr("Maalivahdit")}</button><button type="button" class="icon-button board-settings" data-action="match-settings" aria-label="${tr("Ottelun ja kellon asetukset")}" title="${tr("Ottelun ja kellon asetukset")}">${icon('settings')}</button></div></div>
     <div class="live-layout"><div class="live-left">
       <section class="scoreboard" aria-label="${tr("Tulostaulu")}">
@@ -347,7 +351,7 @@ function renderLive() {
       </section>
       <section class="action-section" aria-labelledby="actions-title"><h2 class="sr-only" id="actions-title">${tr("Kirjaa tapahtuma")}</h2>
         ${directSaveButtons()}
-        <div class="action-grid other-actions">${[['Maali','goal'],['Jäähy','penalty']].map(([name,i])=>`<button class="event-action ${i}" ${name==='Maali'?'data-haptic-button':''} data-live-key="event-${i}" data-action="event" data-type="${name}">${icon(i)}<span class="action-label">${domainText(name)}</span>${name==='Maali'?tapHaptics.markup('goal-open'):''}</button>`).join('')}</div>
+        <div class="action-grid other-actions">${[['Maali','goal'],['Jäähy','penalty']].map(([name,i])=>`<button type="button" class="event-action ${i}" data-live-key="event-${i}" data-action="event" data-type="${name}">${icon(i)}<span class="action-label">${domainText(name)}</span></button>`).join('')}</div>
       </section>
     </div><div class="live-right">
       <section class="panel event-panel"><div class="panel-heading"><h2>${tr("Tapahtumat")}</h2><div class="event-panel-tools">${events.length>7?`<button type="button" class="text-button" data-action="all-events" aria-pressed="${viewAllEvents}" aria-label="${viewAllEvents?tr("Näytä viimeisimmät"):tr('Näytä kaikki {count} tapahtumaa',{count:events.length})}">${viewAllEvents?tr("Viimeisimmät"):tr("Kaikki")}</button>`:''}<span class="count-badge" aria-label="${tr('{count} tapahtumaa',{count:state.events.length})}">${state.events.length}</span></div></div>
@@ -492,7 +496,6 @@ function openDayMatch(id) {
   dayReturn=summaryDay;
   if(id!==state.id) {
     if(!persist(openArchive(state,id)))return;
-    releaseWakeLock();
   }
   closeSheet();
   rosterTeam=currentDaySummary().selection[id]||suggestedSide(game)||'home';
@@ -969,7 +972,6 @@ function submitNewGame(form) {
   viewAllEvents=false;
   navigate('ottelu');
   render();
-  releaseWakeLock();
   notify(presetId?tr("Uusi ottelu ja EKS-kokoonpano valmis."):tr("Uusi ottelu valmis. Lisää kokoonpano Pelaajat-välilehdellä."));
 }
 function showMatchSettings(startAfter=false) {
@@ -994,7 +996,6 @@ function submitSettings(form) {
   if(!persist(next)) return formError(tr("Asetuksia ei voitu tallentaa."));
   if(dayReturn!==null)dayReturn=matchDay(next);
   closeSheet(); render();
-  if(next.start!==null) requestWakeLock();
   notify(data.get('startAfter')==='yes'?tr("Erä käynnissä."):tr("Ottelun asetukset tallennettu."));
 }
 function toggleClock() {
@@ -1004,12 +1005,10 @@ function toggleClock() {
   else { next.start=Date.now(); next.finished=false; }
   if(!persist(next)) return;
   render();
-  if(next.start===null) releaseWakeLock(); else requestWakeLock();
 }
 function showClockEditor() {
   if(state.start!==null) {
     if(!mutate(next=>{next.seconds=elapsedPrecise(state);next.start=null;})) return;
-    releaseWakeLock();
   }
   openSheet(tr("Korjaa kelloa"),tr('{period}. erä · kello on pysäytetty',{period:state.period}), `<div class="stack"><label class="field" for="remaining-time">${tr("Jäljellä oleva aika")}<input class="clock-editor" id="remaining-time" name="remaining" inputmode="numeric" value="${formatTime(state.periodLength-elapsed(state))}" placeholder="mm:ss" required></label><p class="helper-box">${tr("Syötä hallin kellossa näkyvä aika. Aiemmin kirjattujen tapahtumien ajat säilyvät ennallaan.")}</p></div>`,
     `<button class="button quiet" type="button" data-action="close-sheet">${tr("Peruuta")}</button><button class="button primary" type="submit">${tr("Aseta aika")}</button>`,'clock-form');
@@ -1018,20 +1017,13 @@ function changePeriod() {
   askConfirm(tr("Siirry seuraavaan erään?"),tr('{period}. erä alkaa ajasta {time}. Käynnistät kellon erikseen Aloita erä -painikkeesta.',{period:state.period+1,time:formatTime(state.periodLength)}),()=>{
     const next = nextPeriod(state);
     next.finished=false;
-    if(persist(next)) { closeSheet();render();releaseWakeLock();notify(tr('{period}. erä valmiina aloitukseen.',{period:next.period})); }
+    if(persist(next)) { closeSheet();render();notify(tr('{period}. erä valmiina aloitukseen.',{period:next.period})); }
   },tr("Valmistele seuraava erä"));
 }
 function finishGame() {
   askConfirm(tr("Merkitäänkö ottelu päättyneeksi?"),tr("Kello pysähtyy. Voit tehdä ottelukoosteen ja jatkaa muokkaamista tarvittaessa."),()=>{
-    if(mutate(next=>{next.seconds=elapsedPrecise(state);next.start=null;next.finished=true;})) {closeSheet();releaseWakeLock();navigate('tilastot');notify(tr("Ottelu merkitty päättyneeksi."));}
+    if(mutate(next=>{next.seconds=elapsedPrecise(state);next.start=null;next.finished=true;})) {closeSheet();navigate('tilastot');notify(tr("Ottelu merkitty päättyneeksi."));}
   },tr("Päätä ottelu"));
-}
-async function requestWakeLock() {
-  try { if('wakeLock' in navigator && document.visibilityState==='visible' && !wakeLock) wakeLock=await navigator.wakeLock.request('screen'); }
-  catch { /* A running clock also works without the optional screen wake lock. */ }
-}
-function releaseWakeLock() {
-  if(wakeLock) { wakeLock.release().catch(()=>{}); wakeLock=null; }
 }
 function addPlayer(form) {
   const data = new FormData(form), n = normalizeNumber(data.get('n')), name=String(data.get('name')).trim();
@@ -1288,7 +1280,7 @@ async function restoreFile(file) {
     const original=unreadableRaw;
     unreadableRaw=null;
     if(!persist(restored)) {unreadableRaw=original;return formError(tr("Varmuuskopiota ei voitu tallentaa."));}
-    closeSheet();releaseWakeLock();navigate('ottelu');render();notify(tr("Varmuuskopio palautettu. Kello on pysäytetty."));
+    closeSheet();navigate('ottelu');render();notify(tr("Varmuuskopio palautettu. Kello on pysäytetty."));
   },tr("Palauta ottelut"));
 }
 function chooseExportLanguage(kind, game=state) {
@@ -1486,7 +1478,7 @@ document.addEventListener('click',async event=>{
       case 'remove-player':{const player={...editingPlayer};askConfirm(tr("Poistetaanko pelaaja kokoonpanosta?"),tr('Pelaajan #{number} tapahtumat ja tilastot säilyvät numerolla.',{number:player.n}),()=>{if(mutate(next=>{next.roster=next.roster.filter(p=>!(p.n===player.n&&p.team===player.team));})){closeSheet();notify(tr("Pelaaja poistettu kokoonpanosta."));}},tr("Poista pelaaja"),true);break;}
       case 'go-live':navigate('ottelu');break;
       case 'archive-detail':showArchive(id);break;
-      case 'open-archive':if(persist(openArchive(state,id))){closeSheet();releaseWakeLock();navigate('ottelu');render();notify(tr("Tallennettu ottelu avattu."));}break;
+      case 'open-archive':if(persist(openArchive(state,id))){closeSheet();navigate('ottelu');render();notify(tr("Tallennettu ottelu avattu."));}break;
       case 'backup':backup();break;
       case 'restore':$('restore-file').value='';$('restore-file').click();break;
       case 'share-match':chooseExportLanguage('share');break;
@@ -1576,13 +1568,10 @@ window.addEventListener('storage',event=>{
   if(hasDraft()){recordConflict(event.newValue);return;}
   adoptExternal(event.newValue);
 });
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&state.start!==null){wakeLock=null;requestWakeLock();}
-});
 setInterval(()=>{
   const time=elapsed(state);
   if(state.start!==null&&time>=state.periodLength){
-    if(mutate(next=>{next.seconds=state.periodLength;next.start=null;})){releaseWakeLock();notify(tr('{period}. erä päättynyt.',{period:state.period}));}
+    if(mutate(next=>{next.seconds=state.periodLength;next.start=null;})){notify(tr('{period}. erä päättynyt.',{period:state.period}));}
   }
   if($('clock'))$('clock').textContent=formatTime(state.periodLength-time);
 },250);

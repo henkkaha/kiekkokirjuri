@@ -102,14 +102,39 @@ export function createTapHaptics(environment = globalThis) {
     for (const gesture of gestures.values()) if (gesture.active) gesture.blocked = true;
   }
 
+  function resetInteractions() {
+    for (const id of pending.keys()) forgetPending(id);
+    pointers.clear();
+    gestures.clear();
+  }
+
+  function resetPreviousPrimary(pointerType) {
+    // At most one pointer of each type can be primary. A new primary down
+    // therefore starts a new sequence of that type, even if a native keyboard,
+    // dialog or app switch swallowed the previous pointerup/pointercancel.
+    // Without recovery, that old pointer would block every subsequent save as
+    // a supposed two-finger gesture. Keep other pointer types and secondary
+    // touches intact so actual multitouch still cannot record accidentally.
+    for (const [pointerId, previous] of pointers) {
+      if (previous.type !== pointerType) continue;
+      if (previous.gesture) {
+        forgetPending(previous.gesture.id);
+        gestures.delete(previous.gesture.id);
+      }
+      pointers.delete(pointerId);
+    }
+  }
+
   function handlePointerDown(event) {
     if (!event.isTrusted) return;
+    const pointerType = event.pointerType || 'touch';
+    if (event.isPrimary === true) resetPreviousPrimary(pointerType);
     const target = targetFor(event);
     const gesture = target?.kind === 'label' ? {
       id: target.id, active: true, blocked: Boolean(event.button > 0 || event.isPrimary === false),
       x: Number(event.clientX) || 0, y: Number(event.clientY) || 0,
     } : null;
-    pointers.set(event.pointerId, gesture);
+    pointers.set(event.pointerId, { type: pointerType, gesture });
     if (gesture) { forgetPending(gesture.id); gestures.set(gesture.id, gesture); }
     if (pointers.size > 1) blockActiveGestures();
   }
@@ -121,13 +146,13 @@ export function createTapHaptics(environment = globalThis) {
   }
 
   function handlePointerMove(event) {
-    if (event.isTrusted) markMovement(event, pointers.get(event.pointerId));
+    if (event.isTrusted) markMovement(event, pointers.get(event.pointerId)?.gesture);
     // No preventDefault or pointer capture: a pan must remain a browser gesture.
   }
 
   function finishPointer(event) {
     if (!event.isTrusted) return;
-    const gesture = pointers.get(event.pointerId);
+    const gesture = pointers.get(event.pointerId)?.gesture;
     if (gesture) {
       markMovement(event, gesture);
       gesture.active = false;
@@ -140,19 +165,29 @@ export function createTapHaptics(environment = globalThis) {
     if (event.isTrusted && event.touches?.length > 1) blockActiveGestures();
   }
 
-  function listen(type, handler, passive = false) {
+  function handleWindowBlur(event) {
+    // Captured element blur events do not end a page interaction sequence.
+    if (event.target === environment) resetInteractions();
+  }
+
+  function handleVisibilityChange() {
+    if (document.visibilityState === 'hidden') resetInteractions();
+  }
+
+  function listen(type, handler, passive = false, target = document) {
+    if (typeof target?.addEventListener !== 'function') return;
     const options = { capture: true, passive };
-    document.addEventListener(type, handler, options);
-    listeners.push([type, handler, options]);
+    target.addEventListener(type, handler, options);
+    listeners.push([target, type, handler, options]);
   }
 
   function destroy() {
     if (destroyed) return;
     destroyed = true;
     controller.enabled = false;
-    for (const [type, handler, options] of listeners) document.removeEventListener(type, handler, options);
-    for (const id of pending.keys()) forgetPending(id);
-    pointers.clear(); gestures.clear(); keys.clear(); ids.clear();
+    for (const [target, type, handler, options] of listeners) target.removeEventListener(type, handler, options);
+    resetInteractions();
+    keys.clear(); ids.clear();
   }
 
   if (enabled) {
@@ -162,6 +197,8 @@ export function createTapHaptics(environment = globalThis) {
     listen('pointerup', finishPointer, true);
     listen('pointercancel', finishPointer, true);
     listen('touchstart', handleTouchStart, true);
+    listen('blur', handleWindowBlur, true, environment);
+    listen('visibilitychange', handleVisibilityChange, true);
   }
   return controller;
 }

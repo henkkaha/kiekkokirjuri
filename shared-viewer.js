@@ -1,9 +1,9 @@
-import { LANGUAGES, resolveLanguage, getLocale } from './i18n.js?v=0.9.0';
-import { score, teamStats, periodStats, playerStats, formatTime, getTeamColor } from './model.js?v=0.9.0';
-import { textReport, createPoster } from './reports.js?v=0.9.0';
-import { readMatchLink } from './shared-link.js?v=0.9.0';
-import { sharedText } from './shared-messages.js?v=0.9.0';
-import { openImagePreview } from './image-export.js?v=0.9.0';
+import { LANGUAGES, resolveLanguage, getLocale } from './i18n.js?v=0.9.1';
+import { score, teamStats, periodStats, playerStats, formatTime, getTeamColor } from './model.js?v=0.9.1';
+import { textReport, createPoster } from './reports.js?v=0.9.1';
+import { readMatchLink } from './shared-link.js?v=0.9.1';
+import { sharedText } from './shared-messages.js?v=0.9.1';
+import { openImagePreview } from './image-export.js?v=0.9.1';
 
 // This page deliberately never imports app.js or reads/writes match storage.
 let language = resolveLanguage(null, navigator.languages?.length ? navigator.languages : [navigator.language]);

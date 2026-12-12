@@ -1,5 +1,5 @@
-import { getLanguage, getLocale } from './i18n.js?v=0.9.0';
-import { tournamentText } from './tournament-messages.js?v=0.9.0';
+import { getLanguage, getLocale } from './i18n.js?v=0.9.1';
+import { tournamentText } from './tournament-messages.js?v=0.9.1';
 
 const DEFAULT_ESCAPE = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[character]));
 const list = value => Array.isArray(value) ? value : [];

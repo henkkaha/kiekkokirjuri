@@ -1,4 +1,4 @@
-import { createTranslator } from './i18n.js?v=0.9.0';
+import { createTranslator } from './i18n.js?v=0.9.1';
 
 export const SHARED_MESSAGES = {
   'Ottelukooste': { en: 'Match summary', sv: 'Matchreferat' },

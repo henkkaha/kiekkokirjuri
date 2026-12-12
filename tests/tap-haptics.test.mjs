@@ -33,6 +33,8 @@ function fixture({ switchSupported = true, touchPoints = 1, vibrate, submit = fa
   };
   const environment = {
     document, navigator: { maxTouchPoints: touchPoints, vibrate },
+    addEventListener: document.addEventListener,
+    removeEventListener: document.removeEventListener,
     setTimeout(fn) { const id = ++timerNumber; timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); },
   };
@@ -236,6 +238,63 @@ test('multitouch, secondary pointer and pinch starts are ignored without blockin
     assert.equal(f.result().actions, 0, mode);
     assert.ok(f.events.filter(e => e.type !== 'click').every(e => e.preventions === 0));
   }
+});
+
+test('a fresh primary touch recovers after clock input or native UI loses a pointer end', () => {
+  for (const previousTarget of ['clock-input', 'haptic-label']) {
+    const f = fixture();
+    // A native keyboard/dialog handoff can leave no up/cancel in this document.
+    // A later primary touch is a new sequence, not a simultaneous second finger.
+    f.emit('pointerdown', previousTarget === 'clock-input' ? f.outside : f.label, {
+      pointerId: 10, pointerType: 'touch', isPrimary: true,
+    });
+    f.tap({ pointerId: 11, pointerType: 'touch', isPrimary: true });
+    f.tap({ pointerId: 12, pointerType: 'touch', isPrimary: true });
+    assert.equal(f.result().actions, 2, previousTarget);
+    assert.equal(f.result().nativeTaps, 2, previousTarget);
+  }
+});
+
+test('lost-pointer recovery retains real secondary touches and other active pointer types', () => {
+  for (const mode of ['secondary-touch', 'other-pointer-type']) {
+    const f = fixture();
+    f.emit('pointerdown', f.outside, {
+      pointerId: 20, pointerType: mode === 'other-pointer-type' ? 'pen' : 'touch', isPrimary: true,
+    });
+    f.tap({ pointerId: 21, pointerType: 'touch', isPrimary: mode !== 'secondary-touch' });
+    assert.equal(f.result().actions, 0, mode);
+    f.emit('pointerup', f.outside, { pointerId: 20, pointerType: mode === 'other-pointer-type' ? 'pen' : 'touch' });
+    f.tap({ pointerId: 22, pointerType: 'touch', isPrimary: true });
+    assert.equal(f.result().actions, 1, `${mode}: next primary sequence recovers`);
+  }
+});
+
+test('blur and hidden-page transitions clear interrupted pointers and pending tap callbacks', () => {
+  for (const lifecycle of ['blur', 'visibilitychange']) {
+    const f = fixture();
+    f.emit('pointerdown', f.label, { pointerId: 30 });
+    f.emit('click', f.label); // Awaiting optional switch forwarding/fallback.
+    assert.equal(f.timers.size, 1);
+    f.document.visibilityState = 'hidden';
+    f.emit(lifecycle, lifecycle === 'blur' ? f.environment : f.outside);
+    f.flushTimers();
+    assert.equal(f.result().actions, 0, `${lifecycle}: stale delayed action canceled`);
+    f.document.visibilityState = 'visible';
+    f.tap({ pointerId: 31 });
+    assert.equal(f.result().actions, 1, `${lifecycle}: new tap remains usable`);
+  }
+});
+
+test('ordinary input blur does not erase the guard for an ongoing drag', () => {
+  const f = fixture();
+  f.emit('pointerdown', f.label);
+  f.emit('pointermove', f.label, { clientY: 100 });
+  f.emit('blur', f.outside); // Element focus changes are captured at window too.
+  f.emit('pointerup', f.label, { clientY: 100 });
+  f.click(f.label);
+  f.flushTimers();
+  assert.equal(f.result().actions, 0);
+  assert.equal(f.result().nativeTaps, 0);
 });
 
 test('small finger motion is a tap and unrelated normal buttons are untouched', () => {

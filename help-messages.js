@@ -59,7 +59,7 @@ export const HELP_COPY = {
     {
       "title": "Tuntopalaute ja tallennuksen vahvistus",
       "paragraphs": [
-        "Tuettu iPhone voi antaa kevyen napsahduksen, kun napautat <strong>Maali</strong>- tai <strong>Torjunta</strong>-painiketta tai tallennat maalin. Napsahdus kertoo painalluksesta. Tarkista kirjaamisen onnistuminen sovelluksen näkyvästä vahvistuksesta ja päivittyvistä tilastoista.",
+        "Tuettu iPhone voi antaa kevyen napsahduksen, kun napautat <strong>Torjunta</strong>-painiketta tai tallennat maalin. Napsahdus kertoo painalluksesta. Tarkista kirjaamisen onnistuminen sovelluksen näkyvästä vahvistuksesta ja päivittyvistä tilastoista.",
         "Androidissa tuettu selain antaa lyhyen värinän onnistuneen maali- tai torjuntatallennuksen jälkeen. Laitteen ja selaimen tuki sekä laitteen asetukset vaikuttavat tuntopalautteeseen. Kirjaaminen ja näkyvä vahvistus toimivat myös ilman värinää sekä ilman verkkoyhteyttä."
       ]
     },
@@ -194,9 +194,9 @@ export const HELP_MESSAGES = {
     "en": "Haptics and recording confirmation",
     "sv": "Haptisk återkoppling och bekräftelse"
   },
-  "Tuettu iPhone voi antaa kevyen napsahduksen, kun napautat <strong>Maali</strong>- tai <strong>Torjunta</strong>-painiketta tai tallennat maalin. Napsahdus kertoo painalluksesta. Tarkista kirjaamisen onnistuminen sovelluksen näkyvästä vahvistuksesta ja päivittyvistä tilastoista.": {
-    "en": "A supported iPhone can give a light tap when you tap <strong>Goal</strong> or <strong>Save</strong>, or save a goal. This tap acknowledges the press. Check the app’s visible confirmation and updated statistics to confirm that the event was recorded.",
-    "sv": "En iPhone med stöd kan ge en lätt knackning när du trycker på <strong>Mål</strong> eller <strong>Räddning</strong>, eller sparar ett mål. Knackningen bekräftar trycket. Kontrollera appens synliga bekräftelse och uppdaterade statistik för att se att händelsen registrerades."
+  "Tuettu iPhone voi antaa kevyen napsahduksen, kun napautat <strong>Torjunta</strong>-painiketta tai tallennat maalin. Napsahdus kertoo painalluksesta. Tarkista kirjaamisen onnistuminen sovelluksen näkyvästä vahvistuksesta ja päivittyvistä tilastoista.": {
+    "en": "A supported iPhone can give a light tap when you tap <strong>Save</strong> or save a goal. This tap acknowledges the press. Check the app’s visible confirmation and updated statistics to confirm that the event was recorded.",
+    "sv": "En iPhone med stöd kan ge en lätt knackning när du trycker på <strong>Räddning</strong> eller sparar ett mål. Knackningen bekräftar trycket. Kontrollera appens synliga bekräftelse och uppdaterade statistik för att se att händelsen registrerades."
   },
   "Androidissa tuettu selain antaa lyhyen värinän onnistuneen maali- tai torjuntatallennuksen jälkeen. Laitteen ja selaimen tuki sekä laitteen asetukset vaikuttavat tuntopalautteeseen. Kirjaaminen ja näkyvä vahvistus toimivat myös ilman värinää sekä ilman verkkoyhteyttä.": {
     "en": "On Android, a supported browser gives a short vibration after a goal or save is recorded successfully. Device and browser support and device settings affect haptic feedback. Recording and visible confirmation also work without vibration and without an internet connection.",

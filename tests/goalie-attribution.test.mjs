@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setLanguage } from '../i18n.js?v=0.9.0';
+import { setLanguage } from '../i18n.js?v=0.9.1';
 import {
   createGame, normalizeState, validateEvent, goalieForGoal, getActiveGoalie,
   setActiveGoalie, setMatchGoalie, setEventGoalie, recordSave, snapshot, archiveAndNew, openArchive,
