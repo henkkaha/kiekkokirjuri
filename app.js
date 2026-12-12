@@ -1,22 +1,24 @@
 import { VERSION, createGame, normalizeState, elapsed, elapsedPrecise, formatTime, score, teamStats,
   playerStats, periodStats, archiveAndNew, openArchive, validateEvent,
-  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.6';
-import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.6';
-import { textReport, createPoster } from './reports.js?v=0.8.6';
-import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.6';
-import { renderHelp } from './help.js?v=0.8.6';
+  normalizeNumber, nextPeriod, snapshot, getActiveGoalie, setActiveGoalie, recordSave, TEAM_COLORS, getTeamColor, setTeamColor } from './model.js?v=0.8.7';
+import { setupPWA, checkForUpdate, refreshPWALanguage } from './pwa.js?v=0.8.7';
+import { textReport, createPoster } from './reports.js?v=0.8.7';
+import { prepareSharedGame, createMatchLink } from './shared-link.js?v=0.8.7';
+import { renderHelp } from './help.js?v=0.8.7';
 import { FEEDBACK_STORAGE_KEY, FEEDBACK_KINDS, getFeedbackKinds, FEEDBACK_LIMITS, createFeedbackDraft,
-  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.6';
+  normalizeFeedbackDraft, validateFeedbackDraft, buildFeedbackEmail } from './feedback.js?v=0.8.7';
 
-import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.6';
-import { uiText as tr } from './ui-messages.js?v=0.8.6';
-import { domainText } from './domain-messages.js?v=0.8.6';
-import { confirmEventSaved } from './haptics.js?v=0.8.6';
-import { saveOrPreviewImage, openImagePreview } from './image-export.js?v=0.8.6';
+import { LANGUAGE_STORAGE_KEY, LANGUAGES, getLanguage, getLocale, resolveLanguage, setLanguage } from './i18n.js?v=0.8.7';
+import { uiText as tr } from './ui-messages.js?v=0.8.7';
+import { domainText } from './domain-messages.js?v=0.8.7';
+import { confirmEventSaved } from './haptics.js?v=0.8.7';
+import { createTapHaptics } from './tap-haptics.js?v=0.8.7';
+import { saveOrPreviewImage, openImagePreview } from './image-export.js?v=0.8.7';
 
 let savedLanguage = null;
 try { savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* Language remains usable in memory. */ }
 setLanguage(resolveLanguage(savedLanguage, navigator.languages?.length ? navigator.languages : [navigator.language]));
+const tapHaptics = createTapHaptics();
 const STORAGE_KEY = 'ke-match-v1';
 const FEEDBACK_RECIPIENT = 'henri.haho@gmail.com';
 const $ = id => document.getElementById(id);
@@ -299,7 +301,7 @@ function directSaveButtons() {
     const goalie=getActiveGoalie(state,team);
     const name=displayTeam(state,team), color=tr(colorLabels[getTeamColor(state,team).id]);
     const keeper=goalie===null||goalie===''?tr("Ilman numeroa"):jerseyName(goalie,team);
-    return `<button type="button" class="quick-save" data-live-key="save-${team}" style="${teamStyle(team)}" data-action="quick-save" data-team="${team}" aria-label="${escapeHTML(tr('Kirjaa torjunta: {team}',{team:name}))}" aria-describedby="save-goalie-${team}" title="${escapeHTML(`${teamLabel(team)} · ${name} · ${color} · ${keeper}`)}">${icon('save')}<strong class="quick-save-action">${domainText('Torjunta')}</strong><span class="quick-save-team">${tr(team==='home'?'Koti':'Vieras')} · ${escapeHTML(name)}</span><span class="sr-only" id="save-goalie-${team}">${escapeHTML(keeper)}</span></button>`;
+    return `<button type="button" class="quick-save" data-haptic-button data-live-key="save-${team}" style="${teamStyle(team)}" data-action="quick-save" data-team="${team}" aria-label="${escapeHTML(tr('Kirjaa torjunta: {team}',{team:name}))}" aria-describedby="save-goalie-${team}" title="${escapeHTML(`${teamLabel(team)} · ${name} · ${color} · ${keeper}`)}">${icon('save')}<strong class="quick-save-action">${domainText('Torjunta')}</strong><span class="quick-save-team">${tr(team==='home'?'Koti':'Vieras')} · ${escapeHTML(name)}</span><span class="sr-only" id="save-goalie-${team}">${escapeHTML(keeper)}</span>${tapHaptics.markup(`save-${team}`)}</button>`;
   }).join('')}</div>`;
 }
 function directSave(team) {
@@ -333,7 +335,7 @@ function renderLive() {
       </section>
       <section class="action-section" aria-labelledby="actions-title"><h2 class="sr-only" id="actions-title">${tr("Kirjaa tapahtuma")}</h2>
         ${directSaveButtons()}
-        <div class="action-grid other-actions">${[['Maali','goal'],['Jäähy','penalty']].map(([name,i])=>`<button class="event-action ${i}" data-live-key="event-${i}" data-action="event" data-type="${name}">${icon(i)}<span class="action-label">${domainText(name)}</span></button>`).join('')}</div>
+        <div class="action-grid other-actions">${[['Maali','goal'],['Jäähy','penalty']].map(([name,i])=>`<button class="event-action ${i}" ${name==='Maali'?'data-haptic-button':''} data-live-key="event-${i}" data-action="event" data-type="${name}">${icon(i)}<span class="action-label">${domainText(name)}</span>${name==='Maali'?tapHaptics.markup('goal-open'):''}</button>`).join('')}</div>
       </section>
     </div><div class="live-right">
       <section class="panel event-panel"><div class="panel-heading"><h2>${tr("Tapahtumat")}</h2><div class="event-panel-tools">${events.length>7?`<button type="button" class="text-button" data-action="all-events" aria-pressed="${viewAllEvents}" aria-label="${viewAllEvents?tr("Näytä viimeisimmät"):tr('Näytä kaikki {count} tapahtumaa',{count:events.length})}">${viewAllEvents?tr("Viimeisimmät"):tr("Kaikki")}</button>`:''}<span class="count-badge" aria-label="${tr('{count} tapahtumaa',{count:state.events.length})}">${state.events.length}</span></div></div>
@@ -492,7 +494,7 @@ function drawEvent(preservePosition=false) {
     body += `<div class="sheet-section stack"><label class="field" for="penalty-reason">${tr("Jäähyn syy")}<select id="penalty-reason" data-pending="reason"><option value="">${tr("Valitse rike")}</option>${reasons.map(reason=>`<option value="${escapeHTML(reason)}" ${reason===p.reason?'selected':''}>${escapeHTML(domainText(reason))}</option>`).join('')}</select></label><label class="field" for="penalty-type">${tr("Rangaistus")}<select id="penalty-type" data-pending="penaltyType">${penaltyTypes.map(t=>`<option value="${t.id}" ${p.penaltyType===t.id?'selected':''}>${escapeHTML(domainText(t.label))}</option>`).join('')}</select></label>${p.penaltyType==='custom'?`<div class="form-grid"><label class="field" for="penalty-minutes">${tr("Minuutit")}<input id="penalty-minutes" type="number" inputmode="numeric" min="0" max="1000" value="${Number(p.minutes)||0}" data-pending="minutes"></label><label class="field" for="penalty-label">${tr("Rangaistuksen nimi")}<input id="penalty-label" maxlength="100" value="${escapeHTML(p.penaltyLabel||'')}" data-pending="penaltyLabel"></label></div>`:''}<label class="field" for="penalty-detail">${tr("Tarkennus")} <small>${tr("Valinnainen")}</small><input id="penalty-detail" maxlength="240" placeholder="${tr("Esim. jäähyn kärsivä pelaaja")}" value="${escapeHTML(p.detail||'')}" data-pending="detail"></label></div>`;
   }
   body += `<details class="sheet-section" style="margin-top:22px"><summary class="small muted" style="cursor:pointer;padding:8px 0">${tr("Korjaa tapahtuma-aikaa")}</summary><div class="form-grid" style="margin-top:12px"><label class="field" for="event-period">${tr("Erä")}<input id="event-period" type="number" inputmode="numeric" min="1" max="1000" value="${p.period}" data-pending="period"></label><label class="field" for="event-time">${tr("Kulunut eräaika")}<input id="event-time" inputmode="numeric" value="${formatTime(p.time)}" placeholder="mm:ss" data-pending="time"></label></div><p class="event-time-note">${tr("Aikaleima otetaan tapahtumapainikkeen painalluksesta. Tässä näkyy kulunut eräaika; tulostaulun kello laskee alaspäin.")}</p></details>`;
-  openSheet(p._editing?tr('Muokkaa: {event}',{event:domainText(p.type)}):domainText(p.type),subtitle,body,`${p._editing?`<button type="button" class="button danger" data-action="delete-event" data-id="${escapeHTML(p.id)}" aria-label="${tr("Poista tapahtuma")}">${icon('trash')}</button>`:`<button type="button" class="button quiet" data-action="close-sheet">${tr("Peruuta")}</button>`}<button type="submit" class="button primary" id="save-event">${icon('check')}${p._editing?tr("Tallenna muutokset"):tr('Tallenna {event}',{event:domainText(p.type).toLocaleLowerCase(getLocale())})}</button>`,'event-form',preservePosition);
+  openSheet(p._editing?tr('Muokkaa: {event}',{event:domainText(p.type)}):domainText(p.type),subtitle,body,`${p._editing?`<button type="button" class="button danger" data-action="delete-event" data-id="${escapeHTML(p.id)}" aria-label="${tr("Poista tapahtuma")}">${icon('trash')}</button>`:`<button type="button" class="button quiet" data-action="close-sheet">${tr("Peruuta")}</button>`}<button type="submit" class="button primary" id="save-event" ${['Maali','Torjunta'].includes(p.type)?'data-haptic-button':''}>${icon('check')}${p._editing?tr("Tallenna muutokset"):tr('Tallenna {event}',{event:domainText(p.type).toLocaleLowerCase(getLocale())})}${['Maali','Torjunta'].includes(p.type)?tapHaptics.markup('event-save'):''}</button>`,'event-form',preservePosition);
 }
 
 function goalieLabel(team, game=state) {

@@ -4,7 +4,23 @@ Offline-ottelukirjuri Kiekko-Espoon väreissä. Julkaistu GitHub Pagesiin:
 
 **https://henkkaha.github.io/kiekkokirjuri/**
 
-Versio **0.8.6**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+Versio **0.8.7**. Ei palvelinta, käyttäjätunnuksia, analytiikkaa tai ulkoisia ajonaikaisia riippuvuuksia. Ottelut pysyvät käyttäjän laitteen selaintallennuksessa.
+
+### Päivitys 0.8.7: iPhonen painalluksen tuntopalaute
+
+Maali- ja Torjunta-painikkeet sekä maalin ja torjunnan tallennuspainike käyttävät tuetussa kosketusselaimessa iPhonen natiivin kytkimen kevyttä napsahdusta. Käyttäjä napauttaa painikkeen läpinäkyvää label-aluetta, josta selain välittää aidon napautuksen piilotettuun kytkimeen. Kytkin ei ole sormen alla, joten se ei kaappaa vieritystä. Ohjelmallista label- tai kytkinklikkausta ei käytetä värinän aikaansaamiseen.
+
+Kytkimen napsahdus ilmaisee painalluksen. Tallennuksen onnistuminen vahvistetaan edelleen erikseen näkyvällä ilmoituksella ja päivittyvillä tilastoilla vasta paikallisen kirjoituksen onnistuttua. Androidin Vibration API -palaute säilyy entisellään. Fyysistä tuntopalautetta ei voida taata jokaiselle laitteelle, selaimelle tai asetusyhdistelmälle.
+
+Alkuperäinen button-elementti säilyy näppäimistön ja saavutettavuustoimintojen käytössä. Koristeellinen label ja nimetön kytkin eivät lisää ruudunlukijan kohteita tai lomaketietoja. Yksi hyväksytty napautus välitetään alkuperäiseen painikkeeseen kerran. Vieritysliike, peruttu kosketus tai usean sormen ele ei kirjaa tapahtumaa. Painikkeiden koko ja sijainti säilyvät. Ohje on suomeksi, englanniksi ja ruotsiksi, ja uusi moduuli sisältyy pakolliseen offline-välimuistiin.
+
+WebKit lisäsi kytkimien iPhone-tuntopalautteen iOS 18:aan. Vuoden 2026 muutos esti ohjelmallisesti klikattujen label-elementtien käyttämisen tuntopalautteeseen; toteutus perustuu tämän sijasta käyttäjän aitoon napautukseen. Ratkaisua ei kutsuta yleiseksi iOS-värinärajapinnaksi.
+
+Lähteet: [WebKit: Safari 18:n kytkimien tuntopalaute](https://webkit.org/blog/15865/webkit-features-in-safari-18-0/), [WebKit: luotettujen tapahtumien korjaus](https://github.com/WebKit/WebKit/commit/fc1ef83eae10068fe468587d959e868041ddfe03), [ios-hapticsin label-toteutus](https://github.com/tijnjh/ios-haptics), [WebKit: kytkimen vieritysvirhe](https://bugs.webkit.org/show_bug.cgi?id=321591).
+
+Varmennus: **145/145 automaattista testiä** läpäistiin. Selainmittauksessa oikea label-napautus välittyi selaimen luotettuna switch-tapahtumana ja tuotti täsmälleen yhden torjunnan; sama ketju toimi maalin avaamisessa ja tallennuksessa. Toistuvat kirjaukset säilyttivät painikkeiden mitat, paikat ja kytkinten tunnukset. Näppäimistökäyttö, painikkeen sisäinen vetoliike, tallennusvirhe, puuttuvan kytkintapahtuman varatoiminto sekä Androidin ja värinättömän selaimen polut tarkistettiin. Testipalvelin pysäytettiin: sovellus latautui uudelleen ja uusi torjunta tallentui samaa polkua. iPhonen ominaisuudet mallinnettiin testisivun rajapinnoilla Chromessa; fyysisen iPhonen napsahdusta, Safari-kosketusvieritystä tai kotinäyttö-PWA:n tuntumaa ei voitu testata tässä ympäristössä.
+
+Saman päivän turnauskoosteen, pistepörssin ja maalivahtitilastojen [jatkosuunnitelma](docs/turnauskooste-suunnitelma.md) on kirjoitettu. Turnausominaisuutta ei ole vielä toteutettu.
 
 ### Päivitys 0.8.6: näkyvä kopiointivahvistus ja kuvan tallennus
 
@@ -26,7 +42,7 @@ Onnistuneesti tallennettu torjunta antaa yhden lyhyen värähdyksen ja maali kak
 
 Torjuntapainike tai maalin jälkeen tulostaulu saa lisäksi lyhyen sisäreunan korostuksen. Painikkeiden sijainti ja koko pysyvät samoina. Laitteen liikkeen vähentämisen asetus poistaa korostusanimaation. Tallennusilmoitus ja Kumoa säilyvät käytettävissä kaikilla laitteilla. Ominaisuus sisältyy offline-välimuistiin.
 
-iPhonen Safari ja siitä kotivalikkoon asennettu PWA eivät tue tavallisten painikkeiden ohjelmallista värinää. iPhonella näkyy tallennuksen vahvistus. Käytössä on selaimen tavallinen Vibration API ilman piilotettuja kytkimiä tai ulkoisia kirjastoja. Laitteen asetukset voivat estää värinän myös sitä tukevassa selaimessa. Lähteet: [MDN: Navigator.vibrate](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate), [WebKit: värinärajapinnan tukipyyntö](https://bugs.webkit.org/show_bug.cgi?id=288846).
+Versiossa 0.8.5 käytettiin selaimen tavallista Vibration APIa, jota iPhonen Safari ja siitä kotivalikkoon asennettu PWA eivät tue. Siksi iPhonella oli tässä versiossa vain näkyvä tallennuksen vahvistus. Version 0.8.7 erillinen painalluspalaute täydentää tätä. Laitteen asetukset voivat estää värinän myös sitä tukevassa selaimessa. Lähteet: [MDN: Navigator.vibrate](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate), [WebKit: värinärajapinnan tukipyyntö](https://bugs.webkit.org/show_bug.cgi?id=288846).
 
 Varmennus: **105/105 automaattista testiä** läpäistiin. Testit kattavat palautteen ajoituksen onnistuneen tallennuksen jälkeen, epäonnistuneen tallennuksen ja välilehtiristiriidan, värinärajapinnan puuttumisen ja virheet, liikkeen vähentämisen asetuksen sekä moduulin pakollisen offline-välimuistituksen. Selaimessa tarkistettiin torjunta ja maali, näkyvä palaute ilman värinätukea ja rajapinnan virheessä sekä muuttumaton painikkeiden sijainti 320 ja 440 pikselin näkymissä. Testipalvelimen pysäyttämisen jälkeen sovellus latautui uudelleen ja torjunnan tallennus palautteineen toimi. Värinäkutsut tarkistettiin testiversion mittauksella; fyysisen puhelimen värinää ei voitu testata tässä ympäristössä.
 

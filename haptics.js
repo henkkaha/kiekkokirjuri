@@ -1,5 +1,6 @@
 // Call only after the event has been persisted. Hardware feedback is optional:
-// Safari/iOS has no Vibration API, and device settings may suppress vibration.
+// Safari/iOS uses separate direct-tap feedback in tap-haptics.js; this helper
+// confirms persistence. Device settings may suppress optional vibration.
 const activeVisuals = new WeakMap();
 
 export function confirmEventSaved(event, environment = globalThis) {

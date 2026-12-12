@@ -57,6 +57,13 @@ export const HELP_COPY = {
       ]
     },
     {
+      "title": "Tuntopalaute ja tallennuksen vahvistus",
+      "paragraphs": [
+        "Tuettu iPhone voi antaa kevyen napsahduksen, kun napautat <strong>Maali</strong>- tai <strong>Torjunta</strong>-painiketta tai tallennat maalin. Napsahdus kertoo painalluksesta. Tarkista kirjaamisen onnistuminen sovelluksen näkyvästä vahvistuksesta ja päivittyvistä tilastoista.",
+        "Androidissa tuettu selain antaa lyhyen värinän onnistuneen maali- tai torjuntatallennuksen jälkeen. Laitteen ja selaimen tuki sekä laitteen asetukset vaikuttavat tuntopalautteeseen. Kirjaaminen ja näkyvä vahvistus toimivat myös ilman värinää sekä ilman verkkoyhteyttä."
+      ]
+    },
+    {
       "title": "Virheen korjaaminen",
       "paragraphs": [
         "Napauta tapahtumarivin <strong>kynää</strong>. Voit vaihtaa joukkueen, pelaajan, syöttäjät tai jäähytiedot. <strong>Korjaa tapahtuma-aikaa</strong> avaa erän ja kuluneen eräajan muokkauksen.",
@@ -115,6 +122,18 @@ export const HELP_COPY = {
 };
 
 export const HELP_MESSAGES = {
+"Tuntopalaute ja tallennuksen vahvistus": {
+    "en": "Haptics and recording confirmation",
+    "sv": "Haptisk återkoppling och bekräftelse"
+  },
+  "Tuettu iPhone voi antaa kevyen napsahduksen, kun napautat <strong>Maali</strong>- tai <strong>Torjunta</strong>-painiketta tai tallennat maalin. Napsahdus kertoo painalluksesta. Tarkista kirjaamisen onnistuminen sovelluksen näkyvästä vahvistuksesta ja päivittyvistä tilastoista.": {
+    "en": "A supported iPhone can give a light tap when you tap <strong>Goal</strong> or <strong>Save</strong>, or save a goal. This tap acknowledges the press. Check the app’s visible confirmation and updated statistics to confirm that the event was recorded.",
+    "sv": "En iPhone med stöd kan ge en lätt knackning när du trycker på <strong>Mål</strong> eller <strong>Räddning</strong>, eller sparar ett mål. Knackningen bekräftar trycket. Kontrollera appens synliga bekräftelse och uppdaterade statistik för att se att händelsen registrerades."
+  },
+  "Androidissa tuettu selain antaa lyhyen värinän onnistuneen maali- tai torjuntatallennuksen jälkeen. Laitteen ja selaimen tuki sekä laitteen asetukset vaikuttavat tuntopalautteeseen. Kirjaaminen ja näkyvä vahvistus toimivat myös ilman värinää sekä ilman verkkoyhteyttä.": {
+    "en": "On Android, a supported browser gives a short vibration after a goal or save is recorded successfully. Device and browser support and device settings affect haptic feedback. Recording and visible confirmation also work without vibration and without an internet connection.",
+    "sv": "På Android ger en webbläsare med stöd en kort vibration när ett mål eller en räddning har registrerats. Stödet i enheten och webbläsaren samt enhetens inställningar påverkar återkopplingen. Registrering och synlig bekräftelse fungerar även utan vibration och utan internetanslutning."
+  },
   "Ottelunäkymässä kello ja kirjauspainikkeet pysyvät paikallaan. Vain <strong>Tapahtumat</strong>-lista vierii, kun selaat aiempia kirjauksia.": {
     "en": "The clock and recording buttons stay in place in the match view. Only the <strong>Events</strong> list scrolls when you review earlier entries.",
     "sv": "Klockan och registreringsknapparna ligger kvar på samma plats i matchvyn. Bara listan <strong>Händelser</strong> rullar när du bläddrar bland tidigare registreringar."
